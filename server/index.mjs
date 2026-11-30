@@ -15,8 +15,10 @@ app.use(cors());
 app.use(express.json());
 
 const PORT = Number(process.env.PORT) || 3001;
-const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-3.8-flash').replace(/^models\//, '');
-const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+// Model IDs verified against the official Gemini models page (ai.google.dev/gemini-api/docs/models, 2026-11-30).
+// Override with GEMINI_MODEL. Fallbacks are tried in order on 403/404/429/503.
+const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-4-hydrogen').replace(/^models\//, '');
+const FALLBACK_MODELS = ['gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 function getApiKey() {
   return process.env.GEMINI_API_KEY?.trim() || '';
@@ -72,8 +74,9 @@ async function callGeminiWithFallback(prompt, responseJson = true) {
 
       const errText = await res.text().catch(() => '');
       lastError = new Error(`Model ${model} returned ${res.status}: ${errText.slice(0, 200)}`);
-      // If 503 (high demand) or 404 (deprecated), continue to fallback model
-      if (res.status === 503 || res.status === 404) {
+      // 403: key lacks access to this model, 404: deprecated/unknown ID,
+      // 429: per-model quota exhausted, 503: high demand — try the next model
+      if ([403, 404, 429, 503].includes(res.status)) {
         console.warn(`[Gemini Proxy] ${model} unavailable (${res.status}), trying fallback...`);
         continue;
       }
@@ -165,49 +168,62 @@ app.get('/api/jobs', async (req, res) => {
   }
 
   try {
-    const prompt = `You are a job recommendation service.
+    const prompt = `You are an ATS career assistant that suggests realistic role archetypes.
 Candidate desired title: "${titleQuery}".
 Skills: "${skillsQuery}".
 
-Return a JSON object containing a "jobs" array of 8 realistic, high-quality job postings.
-Every job must match this EXACT TypeScript contract:
+These are ILLUSTRATIVE suggestions for roles this candidate could target — they are NOT real job
+postings from any employer or job board, and must never be presented as live vacancies.
+Return a JSON object containing a "jobs" array of 8 realistic role archetypes.
+Every item must match this EXACT TypeScript contract:
 {
-  "id": string (unique ID like "gemini-job-1"),
-  "title": string,
-  "company": string,
-  "location": string,
+  "id": string (unique ID like "ai-job-1"),
+  "title": string (role title),
+  "company": string — always the exact string "Various employers",
+  "location": string (plausible locations for this role, e.g. "Remote, US"),
   "workType": "Remote" | "Hybrid" | "On-site",
   "employment": "Full-time" | "Part-time" | "Contract",
-  "salary": string (e.g. "$120k – $150k") or null,
-  "match": integer between 65 and 98,
-  "source": "Google Gemini",
-  "url": "https://www.linkedin.com/jobs",
-  "description": string (2-3 concise sentences describing responsibilities),
+  "salary": null (never invent a salary),
+  "match": integer between 55 and 95 (your estimate of fit for the stated skills — an estimate, not an ATS score),
+  "description": string (2-3 concise sentences describing the typical responsibilities of this role),
   "skills": array of strings (3 to 6 key skills)
 }
-Ensure url is an HTTPS URL. Ensure workType is strictly "Remote", "Hybrid", or "On-site".`;
+Ensure workType is strictly "Remote", "Hybrid", or "On-site".`;
 
     const result = await callGeminiWithFallback(prompt, true);
     if (!result || !Array.isArray(result.jobs)) {
       throw new Error('Invalid format returned by AI');
     }
 
-    const sanitizedJobs = result.jobs.map((j, idx) => ({
-      id: String(j.id || `job-${idx + 1}`),
-      title: String(j.title || 'Software Developer'),
-      company: String(j.company || 'Tech Solutions'),
-      location: String(j.location || 'Remote, US'),
-      workType: ['Remote', 'Hybrid', 'On-site'].includes(j.workType) ? j.workType : 'Remote',
-      employment: String(j.employment || 'Full-time'),
-      salary: typeof j.salary === 'string' ? j.salary : null,
-      match: Math.max(0, Math.min(100, Math.round(Number(j.match) || 85))),
-      source: 'Google Gemini',
-      url: typeof j.url === 'string' && j.url.startsWith('https://') ? j.url : 'https://www.linkedin.com/jobs',
-      description: String(j.description || 'Exciting opportunity working with modern stack and great team.'),
-      skills: Array.isArray(j.skills) ? j.skills.map(String) : ['React', 'TypeScript'],
-    }));
+    const sanitizedJobs = result.jobs.map((j, idx) => {
+      const title = String(j.title || 'Software Developer').slice(0, 120);
+      return {
+        id: String(j.id || `ai-job-${idx + 1}`),
+        title,
+        // Never present AI output as a named employer — these are role archetypes.
+        company: 'Various employers',
+        location: String(j.location || 'Remote, US').slice(0, 120),
+        workType: ['Remote', 'Hybrid', 'On-site'].includes(j.workType) ? j.workType : 'Remote',
+        employment: ['Full-time', 'Part-time', 'Contract'].includes(j.employment)
+          ? j.employment
+          : 'Full-time',
+        // Never surface an invented salary figure.
+        salary: null,
+        match: Math.max(0, Math.min(100, Math.round(Number(j.match) || 70))),
+        source: 'AI suggestion (not a live opening)',
+        // Always a live search URL built server-side — never a model-invented posting URL.
+        url: `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(title)}`,
+        description: String(
+          j.description || 'A realistic role archetype suggested from the stated skills.',
+        ).slice(0, 600),
+        skills: Array.isArray(j.skills) ? j.skills.map(String).slice(0, 6) : [],
+      };
+    });
 
-    res.json({ jobs: sanitizedJobs });
+    res.json({
+      jobs: sanitizedJobs,
+      note: 'AI-suggested illustrative roles, not live openings. URLs open a live LinkedIn search.',
+    });
   } catch (err) {
     console.error('[Gemini Proxy] Jobs generation error:', err.message);
     res.status(502).json({ error: `Could not load job recommendations: ${err.message}` });
@@ -215,65 +231,39 @@ Ensure url is an HTTPS URL. Ensure workType is strictly "Remote", "Hybrid", or "
 });
 
 // ── GET /api/learning/videos ──
-app.get('/api/learning/videos', async (req, res) => {
+// No video-search provider (e.g. YouTube Data API) is configured on this server,
+// so this endpoint returns honest, deterministic YouTube *search* links built from
+// the requested skills. It never fabricates video IDs, titles, channels, durations,
+// or thumbnails, and every URL returned is a genuine YouTube page.
+app.get('/api/learning/videos', (req, res) => {
   const skillsQuery = req.query.skills ? String(req.query.skills) : '';
-  if (!skillsQuery) {
+  if (!skillsQuery.trim()) {
     return res.status(400).json({ error: 'Skills required' });
   }
 
-  try {
-    const prompt = `You are a learning video recommendation engine.
-The candidate needs tutorials for these skills: "${skillsQuery}".
+  const skills = [
+    ...new Set(
+      skillsQuery
+        .split(',')
+        .map((skill) => skill.trim())
+        .filter(Boolean)
+        .map((skill) => skill.slice(0, 80)),
+    ),
+  ].slice(0, 6);
 
-Recommend 4 to 6 REAL, well-known YouTube tutorial videos from reputable channels (like freeCodeCamp.org, Traversy Media, Fireship, Net Ninja, Web Dev Simplified, Academind).
+  const videos = skills.map((skill, idx) => ({
+    id: `yt-search-${idx + 1}-${skill.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    title: `${skill} tutorials on YouTube`,
+    channel: 'YouTube search',
+    // Search URL — always a real, working YouTube page. No thumbnail: none exists.
+    youtubeUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${skill} tutorial`)}`,
+    skill,
+  }));
 
-Return a JSON object with a "videos" array. Each item must strictly follow:
-{
-  "id": string (11-character YouTube video ID or unique slug),
-  "title": string (realistic title of the tutorial),
-  "channel": string (channel name),
-  "thumbnailUrl": "https://i.ytimg.com/vi/{id}/hqdefault.jpg" (MUST be https://i.ytimg.com/ or https://img.youtube.com/),
-  "youtubeUrl": "https://www.youtube.com/watch?v={id}" (MUST be https://www.youtube.com/ or https://youtu.be/),
-  "durationSeconds": positive integer (e.g. 1800 for 30 min),
-  "skill": string (one of the requested skills)
-}`;
-
-    const result = await callGeminiWithFallback(prompt, true);
-    if (!result || !Array.isArray(result.videos)) {
-      throw new Error('Invalid format returned by AI');
-    }
-
-    const sanitizedVideos = result.videos.map((v, idx) => {
-      const vidId = String(v.id || `tut-${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, '');
-      const validThumb =
-        typeof v.thumbnailUrl === 'string' &&
-        (v.thumbnailUrl.includes('ytimg.com') || v.thumbnailUrl.includes('youtube.com')) &&
-        v.thumbnailUrl.startsWith('https://')
-          ? v.thumbnailUrl
-          : `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`;
-      const validUrl =
-        typeof v.youtubeUrl === 'string' &&
-        (v.youtubeUrl.includes('youtube.com') || v.youtubeUrl.includes('youtu.be')) &&
-        v.youtubeUrl.startsWith('https://')
-          ? v.youtubeUrl
-          : `https://www.youtube.com/watch?v=${vidId}`;
-
-      return {
-        id: String(v.id || `video-${idx + 1}`),
-        title: String(v.title || 'Developer Guide & Tutorial'),
-        channel: String(v.channel || 'freeCodeCamp.org'),
-        thumbnailUrl: validThumb,
-        youtubeUrl: validUrl,
-        durationSeconds: Number.isFinite(v.durationSeconds) && v.durationSeconds > 0 ? Number(v.durationSeconds) : 1200,
-        skill: String(v.skill || skillsQuery.split(',')[0] || 'Software Engineering'),
-      };
-    });
-
-    res.json({ videos: sanitizedVideos });
-  } catch (err) {
-    console.error('[Gemini Proxy] Learning videos error:', err.message);
-    res.status(502).json({ error: `Could not load learning videos: ${err.message}` });
-  }
+  res.json({
+    videos,
+    note: 'Search-based starting points, not curated videos. Titles open real YouTube search results.',
+  });
 });
 
 // ── POST /api/resume/analyze ──

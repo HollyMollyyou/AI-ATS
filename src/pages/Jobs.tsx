@@ -204,7 +204,7 @@ export function JobsPage() {
           icon={<Check size={18} strokeWidth={1.5} />}
           label="Average match score"
           value={hasResults && jobs.length ? `${average}%` : null}
-          detail={isDemo ? 'Illustrative skill alignment' : 'Across returned opportunities'}
+          detail={isDemo ? 'Illustrative skill alignment' : 'AI-estimated fit, not an ATS score'}
         />
       </div>
       <div className="opportunities-heading">
@@ -213,7 +213,7 @@ export function JobsPage() {
           <p>
             {isDemo
               ? 'A preview of what your next chapter could look like.'
-              : 'Current opportunities, from connected job sources.'}
+              : 'AI-suggested roles for your skills. Illustrative — not live openings.'}
           </p>
         </div>
         {isDemo && (
@@ -227,6 +227,15 @@ export function JobsPage() {
           </span>
         )}
       </div>
+      {!isDemo && hasResults && (
+        <div className="demo-jobs-notice" role="note">
+          <span>
+            AI-generated suggestions — employers, fit scores and locations are illustrative, not
+            real vacancies or ATS scores. Every “Apply” link opens a live LinkedIn search for that
+            role.
+          </span>
+        </div>
+      )}
       {isDemo && (
         <div className="demo-jobs-notice">
           <span>
@@ -579,7 +588,7 @@ export function JobsPage() {
       <p className="jobs-footnote">
         {isDemo
           ? 'All sample companies and roles are fictional. No applications are sent from ATS Buddy.'
-          : 'Openings and salary ranges are provided by connected sources. Always verify details on the original listing.'}
+          : 'These are AI-suggested role archetypes, not live vacancies. Salaries are never invented; fit scores are estimates. Use “View original listing” to open a live search.'}
       </p>
       <div className="next-step-strip">
         <div>
@@ -609,6 +618,11 @@ export function JobsPage() {
               Sample opportunity · not a real vacancy
             </div>
           )}
+          {!isDemo && (
+            <div className="job-detail-demo">
+              AI-suggested role archetype · not a specific vacancy
+            </div>
+          )}
           <div className="job-detail-title">
             <span className="company-monogram">{selectedJob.monogram}</span>
             <div>
@@ -616,7 +630,7 @@ export function JobsPage() {
               <p>{selectedJob.company}</p>
             </div>
             <span className="job-detail-match">
-              {selectedJob.match}%<small>{isDemo ? 'sample match' : 'match'}</small>
+              {selectedJob.match}%<small>{isDemo ? 'sample match' : 'estimated fit'}</small>
             </span>
           </div>
           <div className="job-detail-meta">
@@ -634,7 +648,7 @@ export function JobsPage() {
             </span>
           </div>
           <div className="job-detail-salary">
-            <span>SALARY / YEAR</span>
+            <span>SALARY</span>
             <strong>{selectedJob.salary || 'Not disclosed'}</strong>
           </div>
           <h4>About this opportunity</h4>
@@ -671,7 +685,7 @@ export function JobsPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View original listing <ArrowUpRight size={15} />
+                Search live listings <ArrowUpRight size={15} />
               </a>
             )}
           </div>

@@ -58,7 +58,7 @@ These are **indicative text-based checks**, not a score from an ATS vendor, a ve
 
 Scanned/image-only and password-protected PDFs need a readable/unlocked version. Files with more than 40 PDF pages are rejected. DOCX layout and page counts are not evaluated. The model panel manages connection/download status; built-in analysis does not depend on, or pretend to use, an LLM.
 
-Sample companies and vacancies are fictional. Sample match scores are illustrative and are not presented as results for an uploaded resume. There are no invented YouTube videos, thumbnails, titles, channels, or durations.
+Sample companies and vacancies are fictional. Sample match scores are illustrative and are not presented as results for an uploaded resume. The backend never fabricates videos — it returns real YouTube search links. AI-suggested roles are labelled as illustrative and are never presented as live vacancies or real ATS scores.
 
 ## Optional backend integrations
 
@@ -100,7 +100,7 @@ The frontend adapter is isolated in `src/services/api.ts`. The following are **n
 }
 ```
 
-The backend must use legitimate job sources and return the actual provider and original URL. The frontend rejects malformed jobs, out-of-range scores, and non-HTTPS listing URLs. No application is ever submitted from ATS Buddy. The local sample dataset is kept separately in `src/data/demo.ts` and explicitly labeled in the UI.
+The bundled backend (`server/index.mjs`) has no licensed job-board provider wired up, so it returns **AI-suggested, illustrative role archetypes — not live openings**. Employer is always shown as “Various employers”, salaries are never invented, fit scores are labelled estimates, and every job URL is a live LinkedIn search results page built server-side. The UI labels the whole section as AI-generated suggestions. To show genuine vacancies, wire a licensed provider (e.g. the LinkedIn, Indeed, or Adzuna API) into `/api/jobs` and return the actual provider and original listing URL. The frontend rejects malformed jobs, out-of-range scores, and non-HTTPS listing URLs. No application is ever submitted from ATS Buddy. The local sample dataset is kept separately in `src/data/demo.ts` and explicitly labeled in the UI.
 
 ### YouTube learning
 
@@ -112,15 +112,15 @@ The backend must use legitimate job sources and return the actual provider and o
     id: string;
     title: string;
     channel: string;
-    thumbnailUrl: string; // actual HTTPS ytimg.com / youtube.com thumbnail
-    youtubeUrl: string; // actual HTTPS youtube.com / youtu.be video URL
-    durationSeconds?: number;
+    thumbnailUrl?: string; // actual HTTPS ytimg.com / youtube.com thumbnail, if a real video
+    youtubeUrl: string; // actual HTTPS youtube.com / youtu.be URL or search results page
+    durationSeconds?: number; // only for real videos with known duration
     skill: string;
   }>;
 }
 ```
 
-Use a real video-search provider on the backend. Keep credentials there. The frontend consumes actual metadata, validates URL hosts, and shows a true unavailable/empty/error state when no service or results exist. Direct YouTube **search links** are separately identified as search links, not curated video recommendations. There is no mark-as-learned or completion-tracking feature.
+The bundled backend (`server/index.mjs`) has no video-search provider configured, so it returns deterministic **YouTube search links** — one per requested skill — and never fabricates video IDs, thumbnails, channels, or durations. To surface real curated videos, wire a real provider (e.g. the YouTube Data API) into `/api/learning/videos`, keep credentials on the server, and return actual metadata; the frontend validates URL hosts and shows a true unavailable/empty/error state otherwise. There is no mark-as-learned or completion-tracking feature.
 
 ### Ollama
 

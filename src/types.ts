@@ -81,7 +81,8 @@ export interface LearningVideo {
   id: string;
   title: string;
   channel: string;
-  thumbnailUrl: string;
+  /** Absent when the recommendation is a search link rather than a specific video. */
+  thumbnailUrl?: string;
   youtubeUrl: string;
   durationSeconds?: number;
   skill: string;

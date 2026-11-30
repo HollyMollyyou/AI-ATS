@@ -104,6 +104,9 @@ export function LearningPanel({
         </div>
       ) : videos.length > 0 && status === 'ready' ? (
         <div className="learning-video-list">
+          <p className="learning-search-note">
+            Search-based starting points, not specific playable videos.
+          </p>
           {videos.map((video) => (
             <VideoCard key={video.id} video={video} />
           ))}
@@ -143,7 +146,7 @@ export function LearningPanel({
           </h3>
           <p>
             {status === 'unavailable'
-              ? 'Real video recommendations will appear here when the learning service is connected. No made-up videos. Ever.'
+              ? 'Video recommendations will appear here when a learning service is connected. This app never invents videos.'
               : error ||
                 (gaps.length
                   ? 'No videos came back for these skills. Try another growth area or explore YouTube directly.'
@@ -196,7 +199,7 @@ export function LearningPanel({
 }
 
 function VideoCard({ video }: { video: LearningVideo }) {
-  const [broken, setBroken] = useState(false);
+  const [broken, setBroken] = useState(!video.thumbnailUrl);
   return (
     <article className="learning-video">
       <a
@@ -204,9 +207,9 @@ function VideoCard({ video }: { video: LearningVideo }) {
         href={video.youtubeUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Watch ${video.title} on YouTube`}
+        aria-label={`Open ${video.title} on YouTube`}
       >
-        {broken ? (
+        {broken || !video.thumbnailUrl ? (
           <Youtube size={36} strokeWidth={1} />
         ) : (
           <img src={video.thumbnailUrl} alt="" loading="lazy" onError={() => setBroken(true)} />
@@ -231,7 +234,7 @@ function VideoCard({ video }: { video: LearningVideo }) {
         target="_blank"
         rel="noopener noreferrer"
       >
-        Watch on YouTube <ArrowUpRight size={12} />
+        Open on YouTube <ArrowUpRight size={12} />
       </a>
     </article>
   );

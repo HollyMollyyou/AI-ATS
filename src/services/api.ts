@@ -116,7 +116,9 @@ export async function fetchLearningVideos(
         typeof video.channel === 'string' &&
         typeof video.skill === 'string' &&
         safeExternalUrl(video.youtubeUrl, ['youtube.com', 'youtu.be']) &&
-        safeExternalUrl(video.thumbnailUrl, ['ytimg.com', 'youtube.com']),
+        // Thumbnails are optional — search-link recommendations have none.
+        (video.thumbnailUrl === undefined ||
+          safeExternalUrl(video.thumbnailUrl, ['ytimg.com', 'youtube.com'])),
     )
     .map((video) => ({
       ...video,

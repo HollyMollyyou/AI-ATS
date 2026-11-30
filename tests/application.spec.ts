@@ -242,7 +242,7 @@ test('job search, filtering, sorting, pagination, saved roles, and detail previe
   await expect(page.locator('.job-detail-demo')).toContainText(
     'Sample opportunity · not a real vacancy',
   );
-  await expect(page.getByRole('link', { name: 'View original listing' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Search live listings' })).toHaveCount(0);
 });
 
 test('skill distribution comes from the comparison and learning uses honest empty states', async ({
