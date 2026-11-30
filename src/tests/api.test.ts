@@ -76,3 +76,59 @@ describe('honest service states', () => {
     expect(result[0]).toEqual(valid);
   });
 });
+
+describe('AI analysis path', () => {
+  const validAnalysis = {
+    mode: 'local', // a stale/mislabeling server must not make AI output look local
+    createdAt: new Date().toISOString(),
+    resume: { name: 'cv.pdf', size: 1234, pages: 2, words: 500 },
+    target: null,
+    scores: {
+      readiness: 70,
+      parseability: 80,
+      skillMatch: null,
+      experienceMatch: null,
+      jobFit: null,
+    },
+    skills: [],
+    comparison: [],
+    checks: [],
+    recommendations: [],
+    experienceYears: null,
+    requiredYears: null,
+  };
+  const file = { name: 'cv.pdf', size: 1234, pages: 2 };
+
+  it('coerces mode to ai for a complete payload', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ analysis: validAnalysis })));
+    const service = await api(true);
+    const result = await service.analyzeResumeWithAI('resume text', file, null);
+    expect(result.mode).toBe('ai');
+  });
+
+  it('rejects an incomplete payload so the caller falls back to local checks', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(json({ analysis: { ...validAnalysis, checks: undefined } })),
+    );
+    const service = await api(true);
+    await expect(service.analyzeResumeWithAI('resume text', file, null)).rejects.toThrow(
+      'incomplete',
+    );
+  });
+
+  it('rejects a non-numeric readiness score', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          json({ analysis: { ...validAnalysis, scores: { ...validAnalysis.scores, readiness: 'high' } } }),
+        ),
+    );
+    const service = await api(true);
+    await expect(service.analyzeResumeWithAI('resume text', file, null)).rejects.toThrow(
+      'incomplete',
+    );
+  });
+});

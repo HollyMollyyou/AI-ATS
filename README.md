@@ -143,7 +143,7 @@ The bundled backend (`server/index.mjs`) has no video-search provider configured
 
 This checks the configured Google AI Studio key — there is nothing to download, the model is hosted by Google. `/api/ollama/status` remains as a deprecated alias with identical behavior. This endpoint never claims a model was installed or downloaded. Clicking the check button in the UI simply re-verifies the connection.
 
-When connected, the app can use Gemini for resume analysis — only after you accept the explicit consent dialog (see Privacy). The built-in browser checks work without any of this.
+When connected, the app can use Gemini for resume analysis — only after you accept the explicit consent dialog (see Privacy). The built-in browser checks work without any of this. Analysis produced by Gemini is labeled **AI** in the Shell badge, the Dashboard disclaimer and exported reports; browser heuristic analysis is labeled local, sample data is labeled sample. If the AI call fails, the app falls back to the local checks and tells you so.
 
 ### Documentation URL
 

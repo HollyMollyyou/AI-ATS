@@ -446,7 +446,7 @@ Return ONLY the JSON object matching this schema.`;
     const jobFit = skillMatch !== null ? Math.round(expMatch !== null ? skillMatch * 0.8 + expMatch * 0.2 : skillMatch) : null;
 
     const analysis = {
-      mode: 'local',
+      mode: 'ai',
       createdAt: new Date().toISOString(),
       resume: {
         name: fileInfo.name,

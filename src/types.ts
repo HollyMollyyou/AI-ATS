@@ -41,7 +41,8 @@ export interface Recommendation {
 }
 
 export interface Analysis {
-  mode: 'sample' | 'local';
+  /** Who produced this analysis: the sample fixture, in-browser heuristics, or the connected AI service. */
+  mode: 'sample' | 'local' | 'ai';
   createdAt: string;
   resume: { name: string; size: number; pages: number; words: number };
   target: JobDescription | null;

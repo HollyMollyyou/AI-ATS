@@ -231,7 +231,11 @@ export function AnalysisContext() {
         </span>
         <span className="context-file-name">{analysis.resume.name}</span>
         <span className={cn('context-badge', analysis.mode === 'sample' && 'sample-badge')}>
-          {analysis.mode === 'sample' ? 'Sample report' : 'Analysed locally'}
+          {analysis.mode === 'sample'
+            ? 'Sample report'
+            : analysis.mode === 'ai'
+              ? 'AI analysis'
+              : 'Analysed locally'}
         </span>
       </div>
       <div className="target-context">

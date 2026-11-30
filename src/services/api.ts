@@ -142,7 +142,24 @@ export async function analyzeResumeWithAI(
     // Must exceed the backend's per-request deadline (~50s across its fallback chain).
     timeoutMs: 60_000,
   });
-  return data.analysis;
+  const analysis = data?.analysis;
+  if (
+    !analysis ||
+    typeof analysis !== 'object' ||
+    typeof analysis.createdAt !== 'string' ||
+    !analysis.resume ||
+    typeof analysis.resume.name !== 'string' ||
+    typeof analysis.scores?.readiness !== 'number' ||
+    !Array.isArray(analysis.skills) ||
+    !Array.isArray(analysis.comparison) ||
+    !Array.isArray(analysis.checks) ||
+    !Array.isArray(analysis.recommendations)
+  ) {
+    // Incomplete payload — callers fall back to the local heuristics.
+    throw new Error('AI Resume Analysis returned an incomplete result.');
+  }
+  // The connected service produced this — never let it masquerade as local or sample.
+  return { ...analysis, mode: 'ai' };
 }
 
 export async function checkAiConnection(): Promise<AiStatus> {
