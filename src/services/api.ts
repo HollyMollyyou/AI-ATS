@@ -164,12 +164,15 @@ export async function analyzeResumeWithAI(
 
 export async function checkAiConnection(): Promise<AiStatus> {
   const result = await request<AiStatus>('/ai/status', 'AI analysis');
+  const provider = result?.provider ?? null;
   if (
     !result ||
     typeof result.ready !== 'boolean' ||
     (result.model !== null && typeof result.model !== 'string') ||
-    (result.ready && !result.model?.trim())
+    (result.ready && !result.model?.trim()) ||
+    (provider !== null && provider !== 'ollama' && provider !== 'gemini') ||
+    (result.ready && provider === null)
   )
     throw new Error('AI analysis returned an invalid status.');
-  return result;
+  return { ...result, provider };
 }

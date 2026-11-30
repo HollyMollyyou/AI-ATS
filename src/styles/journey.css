@@ -935,7 +935,8 @@
   line-height: 1.7;
   color: var(--error);
 }
-.ai-error > a {
+.ai-error > a,
+.ai-error-links > a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -943,6 +944,12 @@
   color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.ai-error-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
 }
 .onboarding-privacy {
   font-size: 11px;

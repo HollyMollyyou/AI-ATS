@@ -62,7 +62,7 @@ Sample companies and vacancies are fictional. Sample match scores are illustrati
 
 ## Optional backend integrations
 
-Integrations default to **disabled**. A real backend is included in `server/` (an Express proxy to Google AI Studio, Gemini). To enable it end-to-end:
+Integrations default to **disabled**. A real backend is included in `server/` (an Express proxy with two interchangeable AI providers: **local Ollama** — private, offline-friendly — and **Google AI Studio (Gemini)**). To enable it end-to-end:
 
 1. **Backend:** `npm --prefix server install`, then create `server/.env` from `server/.env.example` and set `GEMINI_API_KEY` (https://aistudio.google.com/app/apikey). `PORT` defaults to **3001**.
 2. **Frontend:** copy `.env.example` to `.env.local` and set:
@@ -80,6 +80,22 @@ VITE_GITHUB_URL=
 The backend itself applies an Origin allowlist (local dev/preview ports are allowed by default; set `CORS_ORIGIN` for anything else), a 120-requests-per-15-minutes per-IP limit for `/api` (stricter for `/api/resume/analyze`), and a small JSON body limit. Set `CORS_ORIGIN` in `server/.env` for deployed frontends.
 
 `BACKEND_PROXY_TARGET` is consumed by the Vite dev server and by `vite preview`. Browser requests use a relative `/api` path. In production, configure your web server to proxy `/api` to the real backend. Do not put API keys, provider credentials, or private tokens in `VITE_*` variables or frontend code.
+
+### Running the AI bits locally with Ollama (optional)
+
+The backend can analyse resumes with a model running entirely on your machine — no API key, no upload, works offline:
+
+```bash
+# 1. Install Ollama (https://ollama.com/download) and pull a model once:
+ollama pull qwen3:4b
+# 2. Tell the backend to use it (or just start it — see below):
+echo 'OLLAMA_MODEL=qwen3:4b' >> server/.env   # optional but recommended: pins the model
+npm run server
+```
+
+Provider selection is controlled by `AI_PROVIDER` in `server/.env` (default **auto**): with `auto`, a configured `OLLAMA_MODEL` is preferred; otherwise Gemini is used when a key is set; otherwise the server probes Ollama and uses the first installed non-embedding model. `AI_PROVIDER=ollama` forces Ollama, `AI_PROVIDER=gemini` forces Gemini. `OLLAMA_BASE_URL` defaults to `http://127.0.0.1:11434` (where the Ollama app listens). The backend talks to Ollama server-side; the browser never does, and no key is involved. The resume text only ever goes to your own machine in this mode.
+
+Honest caveats: small local models are far less capable than hosted frontier models — treat AI output as indicative, not authoritative. The response is validated structurally; if the model returns unusable output, the analysis fails and the app falls back to the local checks and tells you so. JSON mode is requested (`format: 'json'`), qwen3 models are called with thinking disabled, and a 16k context window is requested so a full resume fits.
 
 The frontend adapter is isolated in `src/services/api.ts`. The following are **new, documented integration contracts**, not claims about an existing backend.
 
@@ -129,21 +145,22 @@ The bundled backend (`server/index.mjs`) has no licensed job-board provider wire
 
 The bundled backend (`server/index.mjs`) has no video-search provider configured, so it returns deterministic **YouTube search links** — one per requested skill — and never fabricates video IDs, thumbnails, channels, or durations. To surface real curated videos, wire a real provider (e.g. the YouTube Data API) into `/api/learning/videos`, keep credentials on the server, and return actual metadata; the frontend validates URL hosts and shows a true unavailable/empty/error state otherwise. There is no mark-as-learned or completion-tracking feature.
 
-### AI analysis (Gemini)
+### AI analysis (Ollama or Gemini)
 
 `GET /api/ai/status`
 
 ```ts
 {
-  ready: boolean;      // true only when the server has a working GEMINI_API_KEY
-  model: string | null; // configured Gemini model when ready
-  detail?: string;     // what is connected, or why not
+  ready: boolean;          // true only when the selected provider is reachable/configured
+  model: string | null;    // model identifier when ready
+  provider: 'ollama' | 'gemini' | null;  // which service would analyse the resume
+  detail?: string;         // what is connected, or why not
 }
 ```
 
-This checks the configured Google AI Studio key — there is nothing to download, the model is hosted by Google. `/api/ollama/status` remains as a deprecated alias with identical behavior. This endpoint never claims a model was installed or downloaded. Clicking the check button in the UI simply re-verifies the connection.
+For Gemini, the check verifies the configured key against Google's models endpoint — there is nothing to download; the model is hosted by Google. For Ollama, the check calls `GET /api/tags` on `OLLAMA_BASE_URL` and needs the model to be installed on the machine running the server (`ollama pull qwen3:4b`). `/api/ollama/status` remains as a deprecated alias with identical behavior. This endpoint never claims a model was installed or downloaded by this app. Clicking the check button in the UI simply re-checks the connection.
 
-When connected, the app can use Gemini for resume analysis — only after you accept the explicit consent dialog (see Privacy). The built-in browser checks work without any of this. Analysis produced by Gemini is labeled **AI** in the Shell badge, the Dashboard disclaimer and exported reports; browser heuristic analysis is labeled local, sample data is labeled sample. If the AI call fails, the app falls back to the local checks and tells you so.
+When connected, the app can use the connected provider for resume analysis — only after you accept the explicit consent dialog (see Privacy). The built-in browser checks work without any of this. Analysis produced by an AI service is labeled **AI** in the Shell badge (with the provider, e.g. “AI · local Ollama”), the Dashboard disclaimer and exported reports; browser heuristic analysis is labeled local, sample data is labeled sample. If the AI call fails, the app falls back to the local checks and tells you so.
 
 ### Documentation URL
 
@@ -151,13 +168,13 @@ No GitHub project URL was supplied. Set `VITE_GITHUB_URL` to the actual HTTPS Gi
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: format check, unit tests (Vitest, 43 tests), backend tests (Node test runner against the real Express app with the Gemini API mocked, 16 tests) and a production build. Playwright E2E (`npm run test:e2e`) stays a local pre-merge step and is not part of CI.
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: format check, unit tests (Vitest, 43 tests), backend tests (Node test runner against the real Express app with Gemini and Ollama mocked, 22 tests) and a production build. Playwright E2E (`npm run test:e2e`) stays a local pre-merge step and is not part of CI.
 
 ## Privacy and storage
 
 Resume files and extracted text stay in this tab's memory and are never uploaded by the app. A refresh restores them for the current tab session — your resume text, target role, report and saved jobs are kept in session storage (never the raw file, never on a server) and are wiped when the tab closes or you use Clear workspace. The AI consent choice is never persisted. UI preferences and a documentation link may be stored in localStorage; only the fact that a sample workspace was opened may be stored in sessionStorage.
 
-When explicitly enabled, optional job/learning services receive recognized skill names and a role title, **not the resume file**. AI resume analysis is the one exception: it runs only after you accept an explicit consent dialog, and then sends the extracted resume text (up to about 15,000 characters) plus the target role details to the analysis service connected to this app (Google AI, Gemini) — its own privacy terms apply. You can always keep analysis local instead, even after enabling services. Connected services have their own privacy requirements. The privacy dialog explains this behavior, and clearing a workspace requires confirmation.
+When explicitly enabled, optional job/learning services receive recognized skill names and a role title, **not the resume file**. AI resume analysis is the one exception: it runs only after you accept an explicit consent dialog, and then sends the extracted resume text (up to about 15,000 characters) plus the target role details to the analysis service connected to this app — a local Ollama model on the same machine (nothing leaves it) or Google AI Studio (Gemini), whose own privacy terms apply. You can always keep analysis local instead, even after enabling services. Connected services have their own privacy requirements. The privacy dialog explains this behavior, and clearing a workspace requires confirmation.
 
 ## Design foundation
 

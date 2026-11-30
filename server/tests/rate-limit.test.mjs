@@ -50,5 +50,9 @@ it('allows 20 AI requests then throttles with 429 and Retry-After', async () => 
     }
   }
   const first429 = statuses.indexOf(429);
-  assert.equal(first429, 20, `expected the 21st request to be throttled, got: ${statuses.join(',')}`);
+  assert.equal(
+    first429,
+    20,
+    `expected the 21st request to be throttled, got: ${statuses.join(',')}`,
+  );
 });

@@ -171,7 +171,9 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         <span className="sr-only">
           {analysis.mode === 'sample'
             ? 'You are viewing a sample report, not your own resume.'
-            : 'Your resume was analysed locally in this browser.'}
+            : analysis.mode === 'ai'
+              ? 'Your resume was analysed by the AI service connected to this app.'
+              : 'Your resume was analysed locally in this browser.'}
         </span>
       )}
     </div>
@@ -234,7 +236,11 @@ export function AnalysisContext() {
           {analysis.mode === 'sample'
             ? 'Sample report'
             : analysis.mode === 'ai'
-              ? 'AI analysis'
+              ? analysis.provider === 'ollama'
+                ? 'AI · local Ollama'
+                : analysis.provider === 'gemini'
+                  ? 'AI · Gemini'
+                  : 'AI analysis'
               : 'Analysed locally'}
         </span>
       </div>

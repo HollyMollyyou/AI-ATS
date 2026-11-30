@@ -38,18 +38,20 @@ export function AiPanel() {
         </span>
         <div>
           <h2 id="ai-panel-title">
-            AI ANALYSIS — GEMINI <span className="ai-panel-optional">OPTIONAL</span>{' '}
+            AI ANALYSIS <span className="ai-panel-optional">OPTIONAL</span>{' '}
             <InfoTip label="About AI analysis">
               Optional. The built-in browser checks work without it. When connected, resume analysis
-              can use Google AI Studio Gemini — and only when you explicitly consent. Nothing is
-              downloaded: the model is hosted by Google.
+              can use the AI service this server is configured with — Google AI Studio (Gemini), or
+              the Ollama model running on the same machine as the server. Always only when you
+              explicitly consent. For Ollama, nothing leaves that machine; for Gemini, nothing is
+              downloaded either — the model is hosted by Google.
             </InfoTip>
           </h2>
           <p>
             {checking
               ? 'Checking the connection…'
               : status?.ready
-                ? `${status.model} · ready when you consent`
+                ? `${status.model} · ${status.provider === 'ollama' ? 'local Ollama' : 'Google AI Studio'} · ready when you consent`
                 : 'Not connected — the local checks still work.'}
           </p>
         </div>
@@ -57,7 +59,13 @@ export function AiPanel() {
       <div className="ai-panel-bottom">
         <span className={cn('connection-status', status?.ready && 'is-ready')}>
           <span className="status-dot" />
-          {checking ? 'Checking' : status?.ready ? 'Gemini connected' : 'Not connected'}
+          {checking
+            ? 'Checking'
+            : status?.ready
+              ? status.provider === 'ollama'
+                ? 'Ollama connected'
+                : 'Gemini connected'
+              : 'Not connected'}
         </span>
         <div className="ai-panel-actions">
           {status?.ready && (
@@ -79,13 +87,18 @@ export function AiPanel() {
       {(error || (status && !status.ready && status.detail)) && (
         <div className="ai-error" role="alert">
           <p>{error || status?.detail}</p>
-          <a
-            href="https://aistudio.google.com/app/apikey"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Get a Gemini API key <ArrowUpRight size={12} />
-          </a>
+          <div className="ai-error-links">
+            <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">
+              Use a local model with Ollama <ArrowUpRight size={12} />
+            </a>
+            <a
+              href="https://aistudio.google.com/app/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get a Gemini API key <ArrowUpRight size={12} />
+            </a>
+          </div>
         </div>
       )}
     </section>

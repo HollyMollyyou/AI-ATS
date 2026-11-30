@@ -307,9 +307,10 @@ export function JobDescriptionPage() {
             </p>
             <p>
               <strong>Use AI.</strong> The extracted resume text (up to about 15,000 characters) and
-              the target role details you typed are sent to the AI service connected to this app
-              (Google AI, Gemini). Its own privacy terms then apply to that text. ATS Buddy itself
-              stores nothing, whatever you choose.
+              the target role details you typed are sent to the AI service connected to this app — a
+              local Ollama model on the same machine (nothing leaves it) when the server is
+              configured that way, otherwise Google AI Studio (Gemini), whose own privacy terms then
+              apply. ATS Buddy itself stores nothing, whatever you choose.
             </p>
           </div>
           <div className="modal-actions">

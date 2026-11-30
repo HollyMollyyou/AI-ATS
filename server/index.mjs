@@ -31,7 +31,10 @@ const allowedOrigins = [
   'http://127.0.0.1:5173',
   'http://localhost:4173',
   'http://127.0.0.1:4173',
-  ...(process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean),
+  ...(process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
 ];
 app.use(
   cors({
@@ -89,7 +92,32 @@ const PORT = Number(process.env.PORT) || 3001;
 // Model IDs verified against the official Gemini models page (ai.google.dev/gemini-api/docs/models, 2026-11-30).
 // Override with GEMINI_MODEL. Fallbacks are tried in order on 403/404/429/503.
 const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-4-hydrogen').replace(/^models\//, '');
-const FALLBACK_MODELS = ['gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+const FALLBACK_MODELS = [
+  'gemini-4-argon',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+];
+
+// ── AI provider selection ──
+// AI_PROVIDER=auto (default) | ollama | gemini
+//   auto: OLLAMA_MODEL set → prefer Ollama, fall back to Gemini if a key is
+//         configured; otherwise Gemini if a key is set; otherwise use the first
+//         installed non-embedding Ollama model, if any.
+//   ollama: force local Ollama (resume text never leaves this machine).
+//   gemini: force Google AI Studio.
+const VALID_PROVIDERS = new Set(['auto', 'ollama', 'gemini']);
+const rawProvider = (process.env.AI_PROVIDER || 'auto').trim().toLowerCase();
+if (!VALID_PROVIDERS.has(rawProvider)) {
+  console.warn(
+    `[AI] Unknown AI_PROVIDER="${rawProvider}" (expected auto|ollama|gemini); using "auto".`,
+  );
+}
+const AI_PROVIDER = VALID_PROVIDERS.has(rawProvider) ? rawProvider : 'auto';
+const OLLAMA_BASE_URL = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434')
+  .trim()
+  .replace(/\/+$/, '');
+const OLLAMA_MODEL = (process.env.OLLAMA_MODEL || '').trim();
 
 function getApiKey() {
   return process.env.GEMINI_API_KEY?.trim() || '';
@@ -169,31 +197,170 @@ async function callGeminiWithFallback(prompt, responseJson = true) {
   throw lastError || new Error('All Gemini model candidates failed');
 }
 
-// ── AI analysis connection status ──
-// Verifies the configured Gemini API key against the models endpoint. There is
-// nothing to download: the model is hosted by Google. The /api/ollama/* names
-// previously used for this check were a misnomer; /api/ollama/status remains as
-// a deprecated alias. The old POST /api/ollama/pull endpoint (which streamed
-// fabricated progress) is gone.
-const aiStatusHandler = async (_req, res) => {
-  const apiKey = getApiKey();
-  if (!apiKey) {
-    return res.json({
-      ready: false,
-      model: null,
-      detail: 'GEMINI_API_KEY is not configured on the server.',
+async function probeOllama() {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch(`${OLLAMA_BASE_URL}/api/tags`, { signal: controller.signal });
+    clearTimeout(timeout);
+    if (!res.ok) return { reachable: false, models: [] };
+    const data = await res.json().catch(() => ({}));
+    const models = Array.isArray(data?.models)
+      ? data.models.map((m) => String(m?.name || '')).filter(Boolean)
+      : [];
+    return { reachable: true, models };
+  } catch {
+    return { reachable: false, models: [] };
+  }
+}
+
+// Never silently pick an embedding model for chat analysis.
+const firstChatModel = (models) => models.find((m) => !/embed|embedding/i.test(m)) ?? null;
+
+// Sync config-level preference (no network). Used by /api/health and as a hint.
+function configuredProviderPreference() {
+  if (AI_PROVIDER === 'gemini') return getApiKey() ? { kind: 'gemini', model: GEMINI_MODEL } : null;
+  if (AI_PROVIDER === 'ollama') return { kind: 'ollama', model: OLLAMA_MODEL || null };
+  // auto
+  if (OLLAMA_MODEL) return { kind: 'ollama', model: OLLAMA_MODEL };
+  if (getApiKey()) return { kind: 'gemini', model: GEMINI_MODEL };
+  return { kind: 'ollama', model: null }; // probe for whatever is installed
+}
+
+// Full resolution; may probe Ollama once. No Gemini network call — reachability
+// of Gemini is verified only by the status endpoint / actual requests.
+async function resolveProvider() {
+  const pref = configuredProviderPreference();
+  if (!pref) {
+    return {
+      provider: null,
+      detail: 'AI_PROVIDER=gemini but GEMINI_API_KEY is not configured on the server.',
+    };
+  }
+  if (pref.kind === 'gemini') {
+    return { provider: 'gemini', model: pref.model, detail: 'Google AI Studio (Gemini)' };
+  }
+  const probe = await probeOllama();
+  if (!probe.reachable) {
+    if (AI_PROVIDER === 'auto' && getApiKey()) {
+      console.warn('[AI] Ollama not reachable at', OLLAMA_BASE_URL, '— falling back to Gemini.');
+      return {
+        provider: 'gemini',
+        model: GEMINI_MODEL,
+        detail: 'Google AI Studio (Gemini) — Ollama not reachable',
+      };
+    }
+    return {
+      provider: null,
+      detail: `Ollama is not reachable at ${OLLAMA_BASE_URL}. Start the Ollama app (it runs outside this app), or set GEMINI_API_KEY in server/.env.`,
+    };
+  }
+  if (pref.model) {
+    if (!probe.models.includes(pref.model)) {
+      if (AI_PROVIDER === 'auto' && getApiKey()) {
+        console.warn(`[AI] OLLAMA_MODEL="${pref.model}" not installed — falling back to Gemini.`);
+        return {
+          provider: 'gemini',
+          model: GEMINI_MODEL,
+          detail: 'Google AI Studio (Gemini) — requested Ollama model not installed',
+        };
+      }
+      return {
+        provider: null,
+        detail: `OLLAMA_MODEL="${pref.model}" is not installed. Run "ollama pull ${pref.model}".`,
+      };
+    }
+    return {
+      provider: 'ollama',
+      model: pref.model,
+      detail: 'Local Ollama — resume text stays on this machine',
+    };
+  }
+  const model = firstChatModel(probe.models);
+  if (!model) {
+    return {
+      provider: null,
+      detail:
+        'Ollama is running but has no chat models. Run "ollama pull qwen3:4b" (or set OLLAMA_MODEL).',
+    };
+  }
+  return { provider: 'ollama', model, detail: 'Local Ollama — resume text stays on this machine' };
+}
+
+async function callOllama(model, prompt, responseJson) {
+  const controller = new AbortController();
+  // Local models can be slow — generous timeout, and a 16k context so a
+  // 15k-character resume actually fits (Ollama otherwise defaults to 2048).
+  const timeout = setTimeout(() => controller.abort(), 120_000);
+  const body = {
+    model,
+    messages: [{ role: 'user', content: prompt }],
+    stream: false,
+    ...(responseJson ? { format: 'json' } : {}),
+    options: { temperature: 0.4, num_ctx: 16384, num_predict: 4096 },
+    ...(/qwen3/i.test(model) ? { think: false } : {}),
+  };
+  try {
+    const res = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
     });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Ollama returned ${res.status}: ${errText.slice(0, 200)}`);
+    }
+    const data = await res.json();
+    const content = data?.message?.content;
+    if (!content) throw new Error('No content returned by Ollama');
+    return responseJson ? JSON.parse(content) : content;
+  } finally {
+    clearTimeout(timeout);
   }
+}
 
-  const isValid = await verifyApiKey();
-  if (isValid) {
-    return res.json({ ready: true, model: GEMINI_MODEL, detail: 'Google AI Studio (Gemini)' });
+// Shared entry point for AI JSON prompts. Throws an Error whose message is safe
+// to surface as "AI analysis failed: <message>".
+async function runAiJsonPrompt(prompt) {
+  const selection = await resolveProvider();
+  if (!selection.provider) throw new Error(selection.detail);
+  const data =
+    selection.provider === 'ollama'
+      ? await callOllama(selection.model, prompt, true)
+      : await callGeminiWithFallback(prompt, true);
+  return { provider: selection.provider, model: selection.model, data };
+}
+
+// ── AI analysis connection status ──
+// Reports which AI provider the server would use right now ("ollama" for a
+// local, offline-friendly model configured on this machine, or "gemini" for
+// Google AI Studio) and whether it is reachable/configured. For Gemini there is
+// nothing to download — the model is hosted by Google. For Ollama the model
+// must be pulled once on the machine running this server ("ollama pull …").
+// /api/ollama/status remains as a deprecated alias; the old POST
+// /api/ollama/pull endpoint (which streamed fabricated progress) is gone.
+const aiStatusHandler = async (_req, res) => {
+  const selection = await resolveProvider();
+  if (!selection.provider) {
+    return res.json({ ready: false, model: null, provider: null, detail: selection.detail });
   }
-
+  if (selection.provider === 'gemini') {
+    const isValid = await verifyApiKey();
+    if (!isValid) {
+      return res.json({
+        ready: false,
+        model: null,
+        provider: null,
+        detail: 'The server could not verify GEMINI_API_KEY — check server/.env.',
+      });
+    }
+  }
   res.json({
-    ready: false,
-    model: null,
-    detail: 'The server could not verify GEMINI_API_KEY — check server/.env.',
+    ready: true,
+    model: selection.model,
+    provider: selection.provider,
+    detail: selection.detail,
   });
 };
 
@@ -204,7 +371,10 @@ app.get('/api/ollama/status', aiStatusHandler);
 // ── GET /api/jobs ──
 app.get('/api/jobs', async (req, res) => {
   const skillsQuery = (req.query.skills ? String(req.query.skills) : '').slice(0, 500);
-  const titleQuery = (req.query.title ? String(req.query.title) : 'Software Engineer').slice(0, 120);
+  const titleQuery = (req.query.title ? String(req.query.title) : 'Software Engineer').slice(
+    0,
+    120,
+  );
 
   if (!skillsQuery && !titleQuery) {
     return res.status(400).json({ error: 'Skills or title required' });
@@ -233,7 +403,7 @@ Every item must match this EXACT TypeScript contract:
 }
 Ensure workType is strictly "Remote", "Hybrid", or "On-site".`;
 
-    const result = await callGeminiWithFallback(prompt, true);
+    const { data: result } = await runAiJsonPrompt(prompt);
     if (!result || !Array.isArray(result.jobs)) {
       throw new Error('Invalid format returned by AI');
     }
@@ -268,7 +438,7 @@ Ensure workType is strictly "Remote", "Hybrid", or "On-site".`;
       note: 'AI-suggested illustrative roles, not live openings. URLs open a live LinkedIn search.',
     });
   } catch (err) {
-    console.error('[Gemini Proxy] Jobs generation error:', err.message);
+    console.error('[AI] Jobs generation error:', err.message);
     res.status(502).json({ error: `Could not load job recommendations: ${err.message}` });
   }
 });
@@ -324,18 +494,17 @@ app.post('/api/resume/analyze', aiLimiter, async (req, res) => {
     return res.status(400).json({ error: 'Resume text is required' });
   }
   if (text.length > 60_000) {
-    return res
-      .status(400)
-      .json({ error: 'Resume text is too large (max 60,000 characters).' });
+    return res.status(400).json({ error: 'Resume text is too large (max 60,000 characters).' });
   }
 
-  const fileInfo = file && typeof file === 'object'
-    ? {
-        name: asTrimmed(file.name, 160) || 'resume',
-        size: asClampedNumber(file.size, 0, 50 * 1024 * 1024, 0),
-        pages: Math.round(asClampedNumber(file.pages, 1, 40, 1)),
-      }
-    : { name: 'resume', size: 0, pages: 1 };
+  const fileInfo =
+    file && typeof file === 'object'
+      ? {
+          name: asTrimmed(file.name, 160) || 'resume',
+          size: asClampedNumber(file.size, 0, 50 * 1024 * 1024, 0),
+          pages: Math.round(asClampedNumber(file.pages, 1, 40, 1)),
+        }
+      : { name: 'resume', size: 0, pages: 1 };
 
   const safeTarget =
     target && typeof target === 'object'
@@ -404,49 +573,73 @@ Evaluate this specific resume realistically. DO NOT use static or identical numb
 
 Return ONLY the JSON object matching this schema.`;
 
-    const data = await callGeminiWithFallback(prompt, true);
+    const { provider, model, data } = await runAiJsonPrompt(prompt);
 
     const clamp = (val, min, max, fallback) => {
       const n = Number(val);
       return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
     };
 
-    const checks = Array.isArray(data.checks) && data.checks.length === 10
-      ? data.checks.map(c => ({
-          id: String(c.id),
-          label: String(c.label),
-          passed: Boolean(c.passed),
-          weight: Number(c.weight) || 10,
-          description: String(c.description),
-        }))
-      : [];
+    const checks =
+      Array.isArray(data.checks) && data.checks.length === 10
+        ? data.checks.map((c) => ({
+            id: String(c.id),
+            label: String(c.label),
+            passed: Boolean(c.passed),
+            weight: Number(c.weight) || 10,
+            description: String(c.description),
+          }))
+        : [];
 
     const computedReadiness = checks.length
       ? checks.reduce((sum, c) => sum + (c.passed ? c.weight : 0), 0)
       : clamp(data.readiness, 40, 98, 80);
 
-    const comparison = Array.isArray(data.comparison) ? data.comparison.map(c => ({
-      id: String(c.id || Math.random().toString(36).slice(2)),
-      required: String(c.required),
-      existing: c.existing ? String(c.existing) : null,
-      status: ['matched', 'partial', 'missing'].includes(c.status) ? c.status : 'missing',
-      category: ['Development', 'Design', 'Tools & workflow', 'Data', 'Professional'].includes(c.category)
-        ? c.category
-        : 'Development',
-      detail: String(c.detail || ''),
-    })) : [];
+    const comparison = Array.isArray(data.comparison)
+      ? data.comparison.map((c) => ({
+          id: String(c.id || Math.random().toString(36).slice(2)),
+          required: String(c.required),
+          existing: c.existing ? String(c.existing) : null,
+          status: ['matched', 'partial', 'missing'].includes(c.status) ? c.status : 'missing',
+          category: ['Development', 'Design', 'Tools & workflow', 'Data', 'Professional'].includes(
+            c.category,
+          )
+            ? c.category
+            : 'Development',
+          detail: String(c.detail || ''),
+        }))
+      : [];
 
     const skillMatch = comparison.length
-      ? Math.round((comparison.reduce((sum, c) => sum + (c.status === 'matched' ? 1 : c.status === 'partial' ? 0.5 : 0), 0) / comparison.length) * 100)
+      ? Math.round(
+          (comparison.reduce(
+            (sum, c) => sum + (c.status === 'matched' ? 1 : c.status === 'partial' ? 0.5 : 0),
+            0,
+          ) /
+            comparison.length) *
+            100,
+        )
       : null;
 
-    const expYears = typeof data.experienceYears === 'number' && Number.isFinite(data.experienceYears) ? Math.max(0, Math.round(data.experienceYears)) : null;
-    const reqYears = typeof data.requiredYears === 'number' && Number.isFinite(data.requiredYears) ? Math.max(0, Math.round(data.requiredYears)) : null;
-    const expMatch = reqYears && expYears ? Math.min(100, Math.round((expYears / reqYears) * 100)) : null;
-    const jobFit = skillMatch !== null ? Math.round(expMatch !== null ? skillMatch * 0.8 + expMatch * 0.2 : skillMatch) : null;
+    const expYears =
+      typeof data.experienceYears === 'number' && Number.isFinite(data.experienceYears)
+        ? Math.max(0, Math.round(data.experienceYears))
+        : null;
+    const reqYears =
+      typeof data.requiredYears === 'number' && Number.isFinite(data.requiredYears)
+        ? Math.max(0, Math.round(data.requiredYears))
+        : null;
+    const expMatch =
+      reqYears && expYears ? Math.min(100, Math.round((expYears / reqYears) * 100)) : null;
+    const jobFit =
+      skillMatch !== null
+        ? Math.round(expMatch !== null ? skillMatch * 0.8 + expMatch * 0.2 : skillMatch)
+        : null;
 
     const analysis = {
       mode: 'ai',
+      provider,
+      model,
       createdAt: new Date().toISOString(),
       resume: {
         name: fileInfo.name,
@@ -462,34 +655,72 @@ Return ONLY the JSON object matching this schema.`;
         experienceMatch: expMatch,
         jobFit,
       },
-      skills: Array.isArray(data.skills) ? data.skills.map(s => ({
-        id: String(s.id || s.name?.toLowerCase().replace(/[^a-z0-9]/g, '-')),
-        name: String(s.name),
-        category: ['Development', 'Design', 'Tools & workflow', 'Data', 'Professional'].includes(s.category)
-          ? s.category
-          : 'Development',
-      })) : [],
+      skills: Array.isArray(data.skills)
+        ? data.skills.map((s) => ({
+            id: String(s.id || s.name?.toLowerCase().replace(/[^a-z0-9]/g, '-')),
+            name: String(s.name),
+            category: [
+              'Development',
+              'Design',
+              'Tools & workflow',
+              'Data',
+              'Professional',
+            ].includes(s.category)
+              ? s.category
+              : 'Development',
+          }))
+        : [],
       comparison,
-      checks: checks.length ? checks : [
-        { id: 'text', label: 'Readable resume text', passed: true, weight: 18, description: 'Selectable text could be extracted.' },
-        { id: 'email', label: 'Email address included', passed: true, weight: 10, description: 'A recognizable email is present.' },
-        { id: 'experience', label: 'Clear experience section', passed: true, weight: 14, description: 'Experience section identified.' },
-        { id: 'skills', label: 'Dedicated skills section', passed: true, weight: 12, description: 'Skills section identified.' },
-      ],
-      recommendations: Array.isArray(data.recommendations) ? data.recommendations.map(r => ({
-        id: String(r.id || Math.random().toString(36).slice(2)),
-        title: String(r.title),
-        description: String(r.description),
-        priority: ['High priority', 'Worth improving', 'Fine-tuning'].includes(r.priority) ? r.priority : 'Worth improving',
-        detail: String(r.detail),
-      })) : [],
+      checks: checks.length
+        ? checks
+        : [
+            {
+              id: 'text',
+              label: 'Readable resume text',
+              passed: true,
+              weight: 18,
+              description: 'Selectable text could be extracted.',
+            },
+            {
+              id: 'email',
+              label: 'Email address included',
+              passed: true,
+              weight: 10,
+              description: 'A recognizable email is present.',
+            },
+            {
+              id: 'experience',
+              label: 'Clear experience section',
+              passed: true,
+              weight: 14,
+              description: 'Experience section identified.',
+            },
+            {
+              id: 'skills',
+              label: 'Dedicated skills section',
+              passed: true,
+              weight: 12,
+              description: 'Skills section identified.',
+            },
+          ],
+      recommendations: Array.isArray(data.recommendations)
+        ? data.recommendations.map((r) => ({
+            id: String(r.id || Math.random().toString(36).slice(2)),
+            title: String(r.title),
+            description: String(r.description),
+            priority: ['High priority', 'Worth improving', 'Fine-tuning'].includes(r.priority)
+              ? r.priority
+              : 'Worth improving',
+            detail: String(r.detail),
+          }))
+        : [],
       experienceYears: expYears,
       requiredYears: reqYears,
     };
 
     res.json({ analysis });
   } catch (err) {
-    console.error('[Gemini Proxy] Resume analysis error:', err.message);
+    console.error('[AI] Resume analysis error:', err.message);
     res.status(502).json({ error: `AI analysis failed: ${err.message}` });
   }
 });
@@ -499,7 +730,10 @@ app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     geminiConfigured: !!getApiKey(),
-    model: GEMINI_MODEL,
+    ollamaModel: OLLAMA_MODEL || null,
+    // Config-level preference only (no network probe); /api/ai/status is the
+    // live check the frontend uses.
+    preferredProvider: configuredProviderPreference()?.kind ?? null,
     port: PORT,
   });
 });
@@ -507,15 +741,15 @@ app.get('/api/health', (_req, res) => {
 // Exported so tests can import the app without binding a port.
 export default app;
 
-const isMain =
-  process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 if (isMain) {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`\n======================================================`);
-    console.log(`  ATS Buddy Gemini Backend Proxy`);
+    console.log(`  ATS Buddy AI Backend`);
     console.log(`  Listening on: http://127.0.0.1:${PORT}`);
-    console.log(`  Configured Model: ${GEMINI_MODEL}`);
-    console.log(`  API Key: ${getApiKey() ? '✓ Configured' : '✗ Not set (set in server/.env)'}`);
+    console.log(
+      `  AI provider: ${AI_PROVIDER} (Ollama at ${OLLAMA_BASE_URL}${OLLAMA_MODEL ? `, model ${OLLAMA_MODEL}` : ''}; Gemini ${GEMINI_MODEL})`,
+    );
     console.log(`======================================================\n`);
   });
 }

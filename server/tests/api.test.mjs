@@ -17,8 +17,20 @@ const VALID_AI_CHECKS = [
   { id: 'text', label: 'Readable resume text', passed: true, weight: 18, description: 'd' },
   { id: 'email', label: 'Email address included', passed: true, weight: 10, description: 'd' },
   { id: 'phone', label: 'Phone number included', passed: true, weight: 6, description: 'd' },
-  { id: 'experience', label: 'Clear experience section', passed: true, weight: 14, description: 'd' },
-  { id: 'education', label: 'Education section present', passed: false, weight: 10, description: 'd' },
+  {
+    id: 'experience',
+    label: 'Clear experience section',
+    passed: true,
+    weight: 14,
+    description: 'd',
+  },
+  {
+    id: 'education',
+    label: 'Education section present',
+    passed: false,
+    weight: 10,
+    description: 'd',
+  },
   { id: 'skills', label: 'Dedicated skills section', passed: true, weight: 12, description: 'd' },
   { id: 'projects', label: 'Projects or achievements', passed: true, weight: 8, description: 'd' },
   { id: 'impact', label: 'Measurable impact', passed: true, weight: 8, description: 'd' },
@@ -72,7 +84,8 @@ before(async () => {
     const u = String(url);
     if (u.includes('generativelanguage.googleapis.com')) {
       geminiCalls.push({ url: u, options });
-      if (u.includes(':generateContent')) return geminiResponse(geminiBody ?? cannedAnalysis, geminiStatus);
+      if (u.includes(':generateContent'))
+        return geminiResponse(geminiBody ?? cannedAnalysis, geminiStatus);
       return geminiResponse({}, 200); // /models key verification
     }
     return realFetch(url, options);
@@ -105,6 +118,7 @@ describe('health and status', () => {
     const body = await res.json();
     assert.equal(body.status, 'ok');
     assert.equal(body.geminiConfigured, true);
+    assert.equal(body.preferredProvider, 'gemini');
     assert.doesNotMatch(JSON.stringify(body), /test-key/);
   });
 
@@ -114,6 +128,7 @@ describe('health and status', () => {
     assert.deepEqual(body, {
       ready: true,
       model: body.model,
+      provider: 'gemini',
       detail: 'Google AI Studio (Gemini)',
     });
     assert.equal(typeof body.model, 'string');
@@ -138,9 +153,13 @@ describe('security posture', () => {
   });
 
   it('omits CORS headers for a foreign origin but allows local origins', async () => {
-    const evil = await fetch(`${base}/api/health`, { headers: { Origin: 'https://evil.example.com' } });
+    const evil = await fetch(`${base}/api/health`, {
+      headers: { Origin: 'https://evil.example.com' },
+    });
     assert.equal(evil.headers.get('access-control-allow-origin'), null);
-    const local = await fetch(`${base}/api/health`, { headers: { Origin: 'http://localhost:4173' } });
+    const local = await fetch(`${base}/api/health`, {
+      headers: { Origin: 'http://localhost:4173' },
+    });
     assert.equal(local.headers.get('access-control-allow-origin'), 'http://localhost:4173');
   });
 

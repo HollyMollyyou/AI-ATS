@@ -227,8 +227,10 @@ export function UIProvider({
                 receive only recognized skill names and a role title — never your resume text. AI
                 resume analysis is different: only if you explicitly accept it, the extracted resume
                 text (up to about 15,000 characters) plus your target role are sent to the analysis
-                service connected to this app (Google AI, Gemini), whose own privacy terms apply.
-                Decline, and checks run entirely in your browser.
+                service connected to this app — a local Ollama model on the same machine (nothing
+                leaves it) when the server is configured that way, otherwise Google AI Studio
+                (Gemini), whose own privacy terms apply. Decline, and checks run entirely in your
+                browser.
               </p>
             </div>
             <p className="field-hint">
