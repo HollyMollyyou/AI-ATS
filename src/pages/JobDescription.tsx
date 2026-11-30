@@ -156,8 +156,8 @@ export function JobDescriptionPage() {
                 <FileText size={32} strokeWidth={1.3} />
                 <h2>Let’s start with your resume.</h2>
                 <p>
-                  Real resumes are kept only in memory. If you refreshed, please choose your file
-                  again.
+                  Resume contents are kept only for this tab. If you cleared the workspace or
+                  opened the app fresh, please choose your file again.
                 </p>
                 <Button onClick={() => navigate('/upload')}>
                   Choose a resume <ArrowRight size={15} />

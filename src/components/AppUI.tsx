@@ -217,9 +217,10 @@ export function UIProvider({
                 your browser. Your file is not uploaded for this analysis.
               </p>
               <p>
-                <strong>No account. No background storage.</strong> Resume contents stay in memory
-                for this tab. Refreshing clears your real resume and report. Export a report if you
-                want to keep it.
+                <strong>No account. No background storage.</strong> Resume contents and your
+                report stay in this tab&rsquo;s memory and are never uploaded by the app. A refresh
+                keeps them for the tab session; closing the tab or using Clear workspace wipes
+                them. Export a report if you want a copy.
               </p>
               <p>
                 <strong>Local by default, AI only by choice.</strong> Job and learning services

@@ -168,9 +168,13 @@ test('a real DOCX can skip matching for honest general readiness', async ({ page
   await expect(
     page.getByRole('heading', { name: 'A clearer gap needs a direction.' }),
   ).toBeVisible();
+  // A refresh restores the tab-scoped workspace instead of wiping it:
+  // the restored general-readiness analysis drives the same no-target state.
   await page.reload();
-  await expect(page.getByRole('heading', { name: /A clearer next step/ })).toBeVisible();
-  await expect(page.locator('.comparison-table')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Understand your skill gap' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'A clearer gap needs a direction.' }),
+  ).toBeVisible();
 });
 
 test('an unreadable PDF produces an actionable error instead of fabricated scores', async ({

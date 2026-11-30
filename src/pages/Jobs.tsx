@@ -27,6 +27,7 @@ import { SAMPLE_JOBS } from '../data/demo';
 import { fetchJobs, servicesEnabled } from '../services/api';
 import { cn, errorMessage, safeExternalUrl } from '../lib/utils';
 import { navigate } from '../lib/navigation';
+import { loadSavedJobs, saveSavedJobs } from '../lib/persistence';
 import type { Job } from '../types';
 
 type SortKey = 'match' | 'title' | 'company';
@@ -51,7 +52,7 @@ export function JobsPage() {
   const [sort, setSort] = useState<SortKey>('match');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
   const [tab, setTab] = useState<'all' | 'strong' | 'saved'>('all');
-  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [saved, setSaved] = useState<Set<string>>(() => loadSavedJobs());
   const [page, setPage] = useState(1);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
@@ -90,6 +91,9 @@ export function JobsPage() {
     return () => controller.abort();
   }, [analysis, isDemo, refresh]);
 
+  useEffect(() => {
+    saveSavedJobs(saved);
+  }, [saved]);
   useEffect(() => {
     setPage(1);
   }, [query, workType, minMatch, location, sort, direction, tab, isDemo]);

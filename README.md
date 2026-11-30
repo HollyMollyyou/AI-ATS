@@ -151,7 +151,7 @@ No GitHub project URL was supplied. Set `VITE_GITHUB_URL` to the actual HTTPS Gi
 
 ## Privacy and storage
 
-Resume files and extracted text stay in this tab's memory. Local analysis does not upload them. Refreshing clears real resumes and reports. UI preferences and a documentation link may be stored in localStorage; only the fact that a sample workspace was opened may be stored in sessionStorage.
+Resume files and extracted text stay in this tab's memory and are never uploaded by the app. A refresh restores them for the current tab session — your resume text, target role, report and saved jobs are kept in session storage (never the raw file, never on a server) and are wiped when the tab closes or you use Clear workspace. The AI consent choice is never persisted. UI preferences and a documentation link may be stored in localStorage; only the fact that a sample workspace was opened may be stored in sessionStorage.
 
 When explicitly enabled, optional job/learning services receive recognized skill names and a role title, **not the resume file**. AI resume analysis is the one exception: it runs only after you accept an explicit consent dialog, and then sends the extracted resume text (up to about 15,000 characters) plus the target role details to the analysis service connected to this app (Google AI, Gemini) — its own privacy terms apply. You can always keep analysis local instead, even after enabling services. Connected services have their own privacy requirements. The privacy dialog explains this behavior, and clearing a workspace requires confirmation.
 

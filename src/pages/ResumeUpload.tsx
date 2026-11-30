@@ -23,7 +23,8 @@ import { navigate } from '../lib/navigation';
 import { servicesEnabled } from '../services/api';
 
 export function ResumeUpload() {
-  const { file, setFile, loadSample } = useWorkspace();
+  const { file, setFile, loadSample, analysis, resumeText } = useWorkspace();
+  const restored = !file && resumeText.trim().length > 0;
   const { openDialog } = useUI();
   const [dragging, setDragging] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -115,7 +116,25 @@ export function ResumeUpload() {
               onDragOver={(event) => event.preventDefault()}
               onDrop={handleDrop}
             >
-              {checking ? (
+              {restored ? (
+                <div className="selected-file restored-file">
+                  <div className="selected-file-icon">
+                    <FileText size={34} strokeWidth={1.2} />
+                    <span>
+                      <Check size={12} />
+                    </span>
+                  </div>
+                  <h3 title={analysis?.resume.name}>{analysis?.resume.name || 'Your resume'}</h3>
+                  <p>Still loaded from this tab</p>
+                  <span className="file-ready">
+                    <Check size={12} />
+                    Ready to analyse
+                  </span>
+                  <div className="selected-file-actions">
+                    <button onClick={() => input.current?.click()}>Choose a different file</button>
+                  </div>
+                </div>
+              ) : checking ? (
                 <div className="upload-validating" role="status">
                   <LoaderCircle className="spin" size={32} strokeWidth={1.3} />
                   <h3>Checking your file…</h3>
@@ -182,7 +201,10 @@ export function ResumeUpload() {
                 <LockKeyhole size={12} />
                 {servicesEnabled ? 'Nothing leaves this tab without your consent.' : 'Nothing leaves this tab.'}
               </span>
-              <Button disabled={!file || checking} onClick={() => navigate('/job-description')}>
+              <Button
+                disabled={(!file && !restored) || checking}
+                onClick={() => navigate('/job-description')}
+              >
                 Continue <ArrowRight size={16} />
               </Button>
             </div>
