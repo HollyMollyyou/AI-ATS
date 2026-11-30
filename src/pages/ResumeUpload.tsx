@@ -199,7 +199,9 @@ export function ResumeUpload() {
             <div className="upload-panel-footer">
               <span>
                 <LockKeyhole size={12} />
-                {servicesEnabled ? 'Nothing leaves this tab without your consent.' : 'Nothing leaves this tab.'}
+                {servicesEnabled
+                  ? 'Nothing leaves this tab without your consent.'
+                  : 'Nothing leaves this tab.'}
               </span>
               <Button
                 disabled={(!file && !restored) || checking}

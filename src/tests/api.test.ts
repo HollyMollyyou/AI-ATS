@@ -120,11 +120,11 @@ describe('AI analysis path', () => {
   it('rejects a non-numeric readiness score', async () => {
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          json({ analysis: { ...validAnalysis, scores: { ...validAnalysis.scores, readiness: 'high' } } }),
-        ),
+      vi.fn().mockResolvedValue(
+        json({
+          analysis: { ...validAnalysis, scores: { ...validAnalysis.scores, readiness: 'high' } },
+        }),
+      ),
     );
     const service = await api(true);
     await expect(service.analyzeResumeWithAI('resume text', file, null)).rejects.toThrow(

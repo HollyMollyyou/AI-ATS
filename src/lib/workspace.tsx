@@ -3,11 +3,7 @@ import type { ReactNode } from 'react';
 import type { Analysis, JobDescription } from '../types';
 import { createSampleAnalysis, SAMPLE_RESUME_TEXT, SAMPLE_TARGET } from '../data/demo';
 import { navigate } from './navigation';
-import {
-  clearPersistedWorkspace,
-  loadPersistedWorkspace,
-  saveWorkspaceState,
-} from './persistence';
+import { clearPersistedWorkspace, loadPersistedWorkspace, saveWorkspaceState } from './persistence';
 
 interface WorkspaceState {
   file: File | null;

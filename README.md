@@ -29,7 +29,7 @@ All fonts are self-hosted. Their SIL Open Font Licenses are included in `public/
 | Route               | Screen                                                                                                    |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
 | `#/`                | Minimal landing page with a staggered, element-by-element fade-out                                        |
-| `#/upload`          | PDF/DOCX selection, drag-and-drop, validation, optional AI analysis connection                              |
+| `#/upload`          | PDF/DOCX selection, drag-and-drop, validation, optional AI analysis connection                            |
 | `#/job-description` | Target role, company, description, or general-readiness analysis                                          |
 | `#/dashboard`       | Readiness, parseability, skill and experience alignment, job fit, recommendations                         |
 | `#/jobs`            | Source-ready job recommendations with search, filtering, sorting, pagination, and lightweight saved roles |
@@ -148,6 +148,10 @@ When connected, the app can use Gemini for resume analysis — only after you ac
 ### Documentation URL
 
 No GitHub project URL was supplied. Set `VITE_GITHUB_URL` to the actual HTTPS GitHub repository. Alternatively, View Docs opens a small configuration dialog where a repository link can be saved only in the current browser. No repository URL is invented.
+
+## CI
+
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: format check, unit tests (Vitest, 43 tests), backend tests (Node test runner against the real Express app with the Gemini API mocked, 16 tests) and a production build. Playwright E2E (`npm run test:e2e`) stays a local pre-merge step and is not part of CI.
 
 ## Privacy and storage
 

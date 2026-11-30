@@ -11,6 +11,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:server": "node --test server/tests/*.test.mjs",
+    "test:all": "npm test && npm run test:server",
     "format": "prettier --write src tests *.ts *.json index.html README.md",
     "format:check": "prettier --check src tests *.ts *.json index.html README.md"
   },

@@ -34,19 +34,24 @@
 }
 
 #backgorundanimated {
-  background: radial-gradient(circle,rgba(32, 32, 32, 1) 75%, rgba(168, 167, 156, 1) 94%, rgba(180, 169, 147, 1) 100%);
+  background: radial-gradient(
+    circle,
+    rgba(32, 32, 32, 1) 75%,
+    rgba(168, 167, 156, 1) 94%,
+    rgba(180, 169, 147, 1) 100%
+  );
   animation: ambientGlow 8s ease-in-out infinite alternate;
 }
 #backgorundanimated {
-  background: 
-  radial-gradient(
+  background: radial-gradient(
     circle,
-    rgba(82, 82, 82, 1) 28%, 
-    rgba(54, 52, 52, 1) 57%, 
+    rgba(82, 82, 82, 1) 28%,
+    rgba(54, 52, 52, 1) 57%,
     rgba(51, 51, 51, 1) 68%,
-    rgba(71, 71, 66, 1) 82%, 
-    rgba(120, 113, 110, 1) 94%, 
-    rgba(180, 169, 147, 1) 100%);
+    rgba(71, 71, 66, 1) 82%,
+    rgba(120, 113, 110, 1) 94%,
+    rgba(180, 169, 147, 1) 100%
+  );
 
   background-size: 120% 120%;
   background-repeat: no-repeat;
@@ -55,11 +60,21 @@
 }
 
 @keyframes gradientOrbit {
-  0%   { background-position: 50% 0%; }
-  25%  { background-position: 100% 50%; }
-  50%  { background-position: 50% 100%; }
-  75%  { background-position: 0% 50%; }
-  100% { background-position: 50% 0%; }
+  0% {
+    background-position: 50% 0%;
+  }
+  25% {
+    background-position: 100% 50%;
+  }
+  50% {
+    background-position: 50% 100%;
+  }
+  75% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 50% 0%;
+  }
 }
 
 .journey {
@@ -178,7 +193,8 @@
   line-height: 1.2;
 
   text-align: center;
-  overflow: visible;}
+  overflow: visible;
+}
 
 #text-one,
 #text-two {
@@ -198,46 +214,46 @@
   animation-iteration-count: infinite;
 }
 
-
 #text-one {
-  color: #F6EFDA;
+  color: #f6efda;
   animation-name: swap-one;
 }
 
 #text-two {
-  color: #A6A6A6;
+  color: #a6a6a6;
   animation-name: swap-two;
   padding-top: 2rem;
 }
 
-
-
 @keyframes swap-one {
-  0%, 25% {
-    color: #F6EFDA;
+  0%,
+  25% {
+    color: #f6efda;
   }
 
-  50%, 75% {
-    color: #A6A6A6;
+  50%,
+  75% {
+    color: #a6a6a6;
   }
 
   100% {
-    color: #F6EFDA;
+    color: #f6efda;
   }
 }
 
-
 @keyframes swap-two {
-  0%, 25% {
-    color: #A6A6A6;
+  0%,
+  25% {
+    color: #a6a6a6;
   }
 
-  50%, 75% {
-    color: #F6EFDA;
+  50%,
+  75% {
+    color: #f6efda;
   }
 
   100% {
-    color: #A6A6A6;
+    color: #a6a6a6;
   }
 }
 
@@ -318,8 +334,8 @@
 }
 
 .landing-start {
-  --cream: #EAE5D9;
-  --ink: #1C1C1C;
+  --cream: #eae5d9;
+  --ink: #1c1c1c;
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -328,35 +344,41 @@
   padding: 10px 10px 10px 26px;
   background: var(--cream);
   color: var(--ink);
-  border: none;             
+  border: none;
   border-radius: 16px;
   font: inherit;
   cursor: pointer;
   overflow: hidden;
-  transition: color .4s ease,
-              transform .4s cubic-bezier(.22, 1, .36, 1),
-              box-shadow .4s ease;
+  transition:
+    color 0.4s ease,
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease;
 }
 
 .landing-start::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--ink);
   border-radius: inherit;
   transform: translateX(102%);
-  transition: transform .5s cubic-bezier(.65, 0, .35, 1);
+  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .landing-start:hover {
   color: var(--cream);
   transform: translateY(-2px);
-  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, .8),
-              0 0 0 1px rgba(234, 229, 217, .12);
+  box-shadow:
+    0 16px 40px -16px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(234, 229, 217, 0.12);
 }
-.landing-start:hover::before { transform: translateX(0); }
-.landing-start:active { transform: translateY(0) scale(.97); }
+.landing-start:hover::before {
+  transform: translateX(0);
+}
+.landing-start:active {
+  transform: translateY(0) scale(0.97);
+}
 .landing-start:focus-visible {
   outline: 2px solid var(--cream);
   outline-offset: 3px;
@@ -1157,18 +1179,18 @@
   }
   25% {
     opacity: 75%;
-    transform: translate(0px,-10px);
+    transform: translate(0px, -10px);
   }
   50% {
     opacity: 50%;
-    transform: translate(0px,-20px);
+    transform: translate(0px, -20px);
   }
   70% {
     opacity: 30%;
-    transform: translate(0px,-30px);
+    transform: translate(0px, -30px);
   }
   100% {
     opacity: 0%;
-    transform: translate(0px,-40px);
+    transform: translate(0px, -40px);
   }
 }

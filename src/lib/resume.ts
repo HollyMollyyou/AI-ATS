@@ -98,7 +98,8 @@ export function extractExperienceYears(text: string): number | null {
   // Fallback: span between the earliest start year and the latest end year in the
   // document (e.g. "2015 - Present"). An estimate of career length, not a measure
   // of relevant experience — only used when no explicit years are stated.
-  const rangePattern = /\b((?:19|20)\d{2})\s*[-–—]\s*((?:19|20)\d{2}|present|current|now|today)\b/gi;
+  const rangePattern =
+    /\b((?:19|20)\d{2})\s*[-–—]\s*((?:19|20)\d{2}|present|current|now|today)\b/gi;
   const now = new Date().getFullYear();
   let minStart = Number.POSITIVE_INFINITY;
   let maxEnd = Number.NEGATIVE_INFINITY;

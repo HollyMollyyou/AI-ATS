@@ -504,11 +504,18 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n======================================================`);
-  console.log(`  ATS Buddy Gemini Backend Proxy`);
-  console.log(`  Listening on: http://127.0.0.1:${PORT}`);
-  console.log(`  Configured Model: ${GEMINI_MODEL}`);
-  console.log(`  API Key: ${getApiKey() ? '✓ Configured' : '✗ Not set (set in server/.env)'}`);
-  console.log(`======================================================\n`);
-});
+// Exported so tests can import the app without binding a port.
+export default app;
+
+const isMain =
+  process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+if (isMain) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`\n======================================================`);
+    console.log(`  ATS Buddy Gemini Backend Proxy`);
+    console.log(`  Listening on: http://127.0.0.1:${PORT}`);
+    console.log(`  Configured Model: ${GEMINI_MODEL}`);
+    console.log(`  API Key: ${getApiKey() ? '✓ Configured' : '✗ Not set (set in server/.env)'}`);
+    console.log(`======================================================\n`);
+  });
+}

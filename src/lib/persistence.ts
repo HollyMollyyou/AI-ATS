@@ -50,8 +50,10 @@ function isValidTarget(value: unknown): value is JobDescription {
   if (!value || typeof value !== 'object') return false;
   const target = value as JobDescription;
   return (
-    typeof target.title === 'string' && target.title.length <= 120 &&
-    typeof target.company === 'string' && target.company.length <= 120 &&
+    typeof target.title === 'string' &&
+    target.title.length <= 120 &&
+    typeof target.company === 'string' &&
+    target.company.length <= 120 &&
     asString(target.text, MAX_STRING) !== null
   );
 }
@@ -138,9 +140,7 @@ export function loadPersistedWorkspace(
   }
 }
 
-export function clearPersistedWorkspace(
-  storage: StorageLike | null = defaultStorage(),
-): void {
+export function clearPersistedWorkspace(storage: StorageLike | null = defaultStorage()): void {
   if (!storage) return;
   try {
     storage.removeItem(KEYS.resumeText);
@@ -159,7 +159,9 @@ export function loadSavedJobs(storage: StorageLike | null = defaultStorage()): S
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return new Set();
     return new Set(
-      parsed.filter((id): id is string => typeof id === 'string' && id.length <= 128).slice(0, MAX_SAVED_JOBS),
+      parsed
+        .filter((id): id is string => typeof id === 'string' && id.length <= 128)
+        .slice(0, MAX_SAVED_JOBS),
     );
   } catch {
     return new Set();

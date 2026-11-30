@@ -13,7 +13,7 @@ export function Landing({
 }) {
   const { openDialog } = useUI();
   return (
-    <div className="landing-screen" inert={exiting} id='backgorundanimated'>
+    <div className="landing-screen" inert={exiting} id="backgorundanimated">
       <div className="landing-brand">
         <Brand />
       </div>
@@ -58,10 +58,10 @@ export function Landing({
           </span>
           RE<span className="landing-title-period">.</span>
         </h1>
-       <div id="text-container"className="landing-description">
+        <div id="text-container" className="landing-description">
           <p id="text-one">Know where you stand.</p>
           <p id="text-two">See where you could go.</p>
-      </div>
+        </div>
         <div className="landing-actions">
           <button className="landing-start" onClick={onStart}>
             <span>Get Started</span>

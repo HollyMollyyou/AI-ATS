@@ -217,18 +217,18 @@ export function UIProvider({
                 your browser. Your file is not uploaded for this analysis.
               </p>
               <p>
-                <strong>No account. No background storage.</strong> Resume contents and your
-                report stay in this tab&rsquo;s memory and are never uploaded by the app. A refresh
-                keeps them for the tab session; closing the tab or using Clear workspace wipes
-                them. Export a report if you want a copy.
+                <strong>No account. No background storage.</strong> Resume contents and your report
+                stay in this tab&rsquo;s memory and are never uploaded by the app. A refresh keeps
+                them for the tab session; closing the tab or using Clear workspace wipes them.
+                Export a report if you want a copy.
               </p>
               <p>
                 <strong>Local by default, AI only by choice.</strong> Job and learning services
-                receive only recognized skill names and a role title — never your resume text.
-                AI resume analysis is different: only if you explicitly accept it, the extracted
-                resume text (up to about 15,000 characters) plus your target role are sent to the
-                analysis service connected to this app (Google AI, Gemini), whose own privacy
-                terms apply. Decline, and checks run entirely in your browser.
+                receive only recognized skill names and a role title — never your resume text. AI
+                resume analysis is different: only if you explicitly accept it, the extracted resume
+                text (up to about 15,000 characters) plus your target role are sent to the analysis
+                service connected to this app (Google AI, Gemini), whose own privacy terms apply.
+                Decline, and checks run entirely in your browser.
               </p>
             </div>
             <p className="field-hint">
