@@ -29,7 +29,7 @@ All fonts are self-hosted. Their SIL Open Font Licenses are included in `public/
 | Route               | Screen                                                                                                    |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
 | `#/`                | Minimal landing page with a staggered, element-by-element fade-out                                        |
-| `#/upload`          | PDF/DOCX selection, drag-and-drop, validation, optional Ollama connection                                 |
+| `#/upload`          | PDF/DOCX selection, drag-and-drop, validation, optional AI analysis connection                              |
 | `#/job-description` | Target role, company, description, or general-readiness analysis                                          |
 | `#/dashboard`       | Readiness, parseability, skill and experience alignment, job fit, recommendations                         |
 | `#/jobs`            | Source-ready job recommendations with search, filtering, sorting, pagination, and lightweight saved roles |
@@ -129,29 +129,21 @@ The bundled backend (`server/index.mjs`) has no licensed job-board provider wire
 
 The bundled backend (`server/index.mjs`) has no video-search provider configured, so it returns deterministic **YouTube search links** — one per requested skill — and never fabricates video IDs, thumbnails, channels, or durations. To surface real curated videos, wire a real provider (e.g. the YouTube Data API) into `/api/learning/videos`, keep credentials on the server, and return actual metadata; the frontend validates URL hosts and shows a true unavailable/empty/error state otherwise. There is no mark-as-learned or completion-tracking feature.
 
-### Ollama
+### AI analysis (Gemini)
 
-`GET /api/ollama/status`
+`GET /api/ai/status`
 
 ```ts
 {
-  installed: boolean;
-  ready: boolean;
-  model: string | null;
-  version?: string;
+  ready: boolean;      // true only when the server has a working GEMINI_API_KEY
+  model: string | null; // configured Gemini model when ready
+  detail?: string;     // what is connected, or why not
 }
 ```
 
-`POST /api/ollama/pull` with JSON `{ "model": "llama3.2:3b" }`.
+This checks the configured Google AI Studio key — there is nothing to download, the model is hosted by Google. `/api/ollama/status` remains as a deprecated alias with identical behavior. This endpoint never claims a model was installed or downloaded. Clicking the check button in the UI simply re-verifies the connection.
 
-The response is newline-delimited JSON (`application/x-ndjson`):
-
-```json
-{"status":"pulling model","completed":25000000,"total":100000000}
-{"status":"success"}
-```
-
-An error event may contain `{ "error": "A useful message" }`. Downloads are cancellable. Percentage progress is shown only when the service supplies real byte counts. After the stream completes, the frontend checks `/ollama/status` again and shows **Model ready** only if the status confirms success. Without a service, it never claims a model was installed or downloaded.
+When connected, the app can use Gemini for resume analysis — only after you accept the explicit consent dialog (see Privacy). The built-in browser checks work without any of this.
 
 ### Documentation URL
 
@@ -177,7 +169,7 @@ When explicitly enabled, optional job/learning services receive recognized skill
 
 ```text
 src/
-  components/       Shared UI, shell, onboarding frame, charts, Ollama, learning
+  components/       Shared UI, shell, onboarding frame, charts, AI analysis panel, learning
   pages/            All six screens
   lib/              Resume extraction, heuristic analysis, skill dictionary,
                     navigation, transient workspace state, utilities

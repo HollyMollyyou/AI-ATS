@@ -812,20 +812,20 @@
   flex-shrink: 0;
   margin-top: 2px;
 }
-.ollama-panel {
+.ai-panel {
   background: var(--surface-inset);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 18px 21px;
   margin-top: 15px;
 }
-.ollama-heading {
+.ai-panel-heading {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-.ollama-icon {
+.ai-panel-icon {
   width: 38px;
   height: 38px;
   display: flex;
@@ -837,7 +837,17 @@
   flex-shrink: 0;
   color: var(--text-secondary);
 }
-.ollama-heading h2 {
+.ai-panel-optional {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--text-secondary);
+  vertical-align: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 7px;
+  margin-left: 6px;
+}
+.ai-panel-heading h2 {
   font-family: var(--mono);
   font-weight: 400;
   font-size: 11px;
@@ -847,21 +857,21 @@
   align-items: center;
   gap: 4px;
 }
-.ollama-heading .info-button {
+.ai-panel-heading .info-button {
   width: 17px;
   height: 17px;
 }
-.ollama-heading .info-button svg {
+.ai-panel-heading .info-button svg {
   width: 11px;
   height: 11px;
 }
-.ollama-heading p {
+.ai-panel-heading p {
   font-size: 12px;
   color: var(--text-secondary);
   margin-top: 3px;
   overflow-wrap: anywhere;
 }
-.ollama-bottom {
+.ai-panel-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -878,47 +888,24 @@
 .connection-status.is-ready {
   color: var(--sage);
 }
-.ollama-actions {
+.ai-panel-actions {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.ollama-actions > .button {
-  font-size: 12px;
-  min-height: 30px;
-  padding: 7px 9px;
-  background: var(--surface-muted);
-  border-color: var(--border);
-  gap: 6px;
-}
-.ollama-actions > .icon-button {
+.ai-panel-actions > .icon-button {
   width: 27px;
   height: 27px;
   color: var(--text-secondary);
 }
-.model-ready {
+.ai-panel-ready {
   color: var(--sage);
   font-size: 12px;
   display: flex;
   gap: 5px;
   align-items: center;
 }
-.model-progress {
-  margin-top: 15px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.model-progress progress {
-  height: 4px;
-  width: 100%;
-  accent-color: var(--primary-bg);
-}
-.model-progress > span {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-.ollama-error {
+.ai-error {
   padding: 12px 0 0;
   margin-top: 12px;
   border-top: 1px solid var(--border);
@@ -926,7 +913,7 @@
   line-height: 1.7;
   color: var(--error);
 }
-.ollama-error > a {
+.ai-error > a {
   display: inline-flex;
   align-items: center;
   gap: 5px;

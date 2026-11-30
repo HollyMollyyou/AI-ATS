@@ -20,7 +20,7 @@ describe('honest service states', () => {
     const service = await api(false);
     await expect(service.fetchJobs(['React'], 'Developer')).rejects.toThrow('isn’t connected');
     await expect(service.fetchLearningVideos(['Docker'])).rejects.toThrow('isn’t connected');
-    await expect(service.fetchOllamaStatus()).rejects.toThrow('isn’t connected');
+    await expect(service.checkAiConnection()).rejects.toThrow('isn’t connected');
     expect(fetchMock).not.toHaveBeenCalled();
   });
   it('rejects an HTML fallback instead of treating it as successful data', async () => {
@@ -33,13 +33,19 @@ describe('honest service states', () => {
         ),
     );
     const service = await api(true);
-    await expect(service.fetchOllamaStatus()).rejects.toThrow('unexpected response');
+    await expect(service.checkAiConnection()).rejects.toThrow('unexpected response');
   });
   it('does not accept malformed or contradictory model states', async () => {
     const service = await api(true);
-    for (const state of [null, { ready: 'yes' }, { installed: false, ready: true, model: null }]) {
+    for (const state of [
+      null,
+      { ready: 'yes' },
+      { ready: true, model: null },
+      { ready: true, model: '   ' },
+      {},
+    ]) {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(state)));
-      await expect(service.fetchOllamaStatus()).rejects.toThrow('invalid status');
+      await expect(service.checkAiConnection()).rejects.toThrow('invalid status');
     }
   });
   it('only consumes videos with real-provider URL shapes and complete metadata', async () => {
@@ -68,40 +74,5 @@ describe('honest service states', () => {
     const result = await service.fetchLearningVideos(['Docker']);
     expect(result).toHaveLength(1);
     expect(result[0]).toEqual(valid);
-  });
-  it('confirms ready status after the model stream ends', async () => {
-    const progress = vi.fn();
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(
-          new Response('{"status":"success"}\n', {
-            headers: { 'Content-Type': 'application/x-ndjson' },
-          }),
-        )
-        .mockResolvedValueOnce(json({ installed: true, ready: false, model: null })),
-    );
-    const service = await api(true);
-    await expect(service.downloadModel(progress, new AbortController().signal)).rejects.toThrow(
-      'not ready',
-    );
-    expect(progress).toHaveBeenCalledWith({ status: 'success' });
-  });
-  it('returns successful installation only after a successful status check', async () => {
-    const state = { installed: true, ready: true, model: 'real-installed-model' };
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(
-          new Response('{"status":"pulling","completed":5,"total":10}\n{"status":"success"}\n'),
-        )
-        .mockResolvedValueOnce(json(state)),
-    );
-    const service = await api(true);
-    await expect(service.downloadModel(vi.fn(), new AbortController().signal)).resolves.toEqual(
-      state,
-    );
   });
 });

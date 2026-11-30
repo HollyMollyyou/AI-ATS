@@ -88,15 +88,9 @@ export interface LearningVideo {
   skill: string;
 }
 
-export interface OllamaStatus {
-  installed: boolean;
+export interface AiStatus {
   ready: boolean;
   model: string | null;
-  version?: string;
-}
-
-export interface ModelProgress {
-  status: string;
-  completed?: number;
-  total?: number;
+  /** Human-readable detail: what is connected, or why it is not. */
+  detail?: string;
 }

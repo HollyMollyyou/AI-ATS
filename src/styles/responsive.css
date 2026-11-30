@@ -1469,37 +1469,37 @@
     font-size: 12px;
     margin-left: auto;
   }
-  .ollama-panel {
+  .ai-panel {
     padding: 18px 19px;
   }
-  .ollama-heading {
+  .ai-panel-heading {
     gap: 10px;
   }
-  .ollama-heading h2 {
+  .ai-panel-heading h2 {
     font-size: 10px;
     letter-spacing: 0.2px;
     flex-wrap: wrap;
   }
-  .ollama-heading p {
+  .ai-panel-heading p {
     font-size: 11px;
     line-height: 1.8;
   }
-  .ollama-icon {
+  .ai-panel-icon {
     width: 32px;
     height: 32px;
   }
-  .ollama-bottom {
+  .ai-panel-bottom {
     flex-wrap: wrap;
     gap: 10px;
   }
   .connection-status {
     font-size: 10px;
   }
-  .ollama-actions {
+  .ai-panel-actions {
     margin-left: auto;
     gap: 5px;
   }
-  .ollama-actions > .button {
+  .ai-panel-actions > .button {
     min-height: 38px;
     font-size: 10px;
   }
@@ -1935,20 +1935,20 @@
   .selected-file-actions > button {
     font-size: 10px;
   }
-  .ollama-panel {
+  .ai-panel {
     padding-left: 16px;
     padding-right: 16px;
   }
-  .ollama-icon {
+  .ai-panel-icon {
     display: none;
   }
-  .ollama-heading h2 {
+  .ai-panel-heading h2 {
     font-size: 10px;
   }
-  .ollama-heading p {
+  .ai-panel-heading p {
     font-size: 11px;
   }
-  .ollama-actions {
+  .ai-panel-actions {
     margin-left: 0;
     width: 100%;
     justify-content: flex-end;

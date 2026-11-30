@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui';
 import { Progress } from '../components/Progress';
-import { OllamaPanel } from '../components/OllamaPanel';
+import { AiPanel } from '../components/AiPanel';
 import { useWorkspace } from '../lib/workspace';
 import { useUI } from '../components/AppUI';
 import { cn, errorMessage, formatBytes } from '../lib/utils';
@@ -187,7 +187,7 @@ export function ResumeUpload() {
               </Button>
             </div>
           </section>
-          <OllamaPanel />
+          <AiPanel />
           <button className="onboarding-privacy" onClick={() => openDialog('privacy')}>
             <ShieldCheck size={12} />
             Private by design. Here’s what that means. <ArrowUpRight size={12} />

@@ -189,12 +189,12 @@ test('an unreadable PDF produces an actionable error instead of fabricated score
   await expect(page.locator('.scorecards-grid')).toHaveCount(0);
 });
 
-test('Ollama does not pretend an unavailable model downloaded', async ({ page }) => {
+test('AI panel checks honestly when no service is configured', async ({ page }) => {
   await page.goto('/#/upload');
-  await page.getByRole('button', { name: 'Download Model', exact: true }).click();
-  await expect(page.locator('.ollama-error')).toContainText('isn’t connected');
-  await expect(page.locator('.ollama-bottom')).toContainText('Not connected');
-  await expect(page.getByText('Installed', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Check AI connection', exact: true }).click();
+  await expect(page.locator('.ai-error')).toContainText('isn’t connected');
+  await expect(page.locator('.ai-panel-bottom')).toContainText('Not connected');
+  await expect(page.getByText('Ready', { exact: true })).toHaveCount(0);
 });
 
 test('documentation remains configurable, with no invented repository', async ({ page }) => {

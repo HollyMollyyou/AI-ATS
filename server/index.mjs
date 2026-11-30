@@ -169,70 +169,37 @@ async function callGeminiWithFallback(prompt, responseJson = true) {
   throw lastError || new Error('All Gemini model candidates failed');
 }
 
-// ── GET /api/ollama/status ──
-app.get('/api/ollama/status', async (_req, res) => {
+// ── AI analysis connection status ──
+// Verifies the configured Gemini API key against the models endpoint. There is
+// nothing to download: the model is hosted by Google. The /api/ollama/* names
+// previously used for this check were a misnomer; /api/ollama/status remains as
+// a deprecated alias. The old POST /api/ollama/pull endpoint (which streamed
+// fabricated progress) is gone.
+const aiStatusHandler = async (_req, res) => {
   const apiKey = getApiKey();
   if (!apiKey) {
     return res.json({
-      installed: true,
       ready: false,
       model: null,
-      version: 'API Key Missing (configure in server/.env)',
+      detail: 'GEMINI_API_KEY is not configured on the server.',
     });
   }
 
   const isValid = await verifyApiKey();
   if (isValid) {
-    return res.json({
-      installed: true,
-      ready: true,
-      model: GEMINI_MODEL,
-      version: 'Google AI Studio (Gemini)',
-    });
+    return res.json({ ready: true, model: GEMINI_MODEL, detail: 'Google AI Studio (Gemini)' });
   }
 
   res.json({
-    installed: true,
     ready: false,
     model: null,
-    version: 'Invalid GEMINI_API_KEY or connection error',
+    detail: 'The server could not verify GEMINI_API_KEY — check server/.env.',
   });
-});
+};
 
-// ── POST /api/ollama/pull ──
-app.post('/api/ollama/pull', async (_req, res) => {
-  res.setHeader('Content-Type', 'application/x-ndjson');
-
-  const apiKey = getApiKey();
-  if (!apiKey) {
-    res.write(
-      JSON.stringify({
-        error: 'Please set your GEMINI_API_KEY in server/.env to enable Gemini integration.',
-      }) + '\n',
-    );
-    return res.end();
-  }
-
-  try {
-    res.write(JSON.stringify({ status: 'Connecting to Google AI Studio...', completed: 25, total: 100 }) + '\n');
-    await new Promise((r) => setTimeout(r, 150));
-
-    const isValid = await verifyApiKey();
-    if (!isValid) {
-      throw new Error('Google AI Studio authentication failed. Check your GEMINI_API_KEY.');
-    }
-
-    res.write(JSON.stringify({ status: `Verified ${GEMINI_MODEL}`, completed: 75, total: 100 }) + '\n');
-    await new Promise((r) => setTimeout(r, 150));
-
-    res.write(JSON.stringify({ status: `${GEMINI_MODEL} ready`, completed: 100, total: 100 }) + '\n');
-    res.write(JSON.stringify({ status: 'success' }) + '\n');
-    res.end();
-  } catch (err) {
-    res.write(JSON.stringify({ error: err.message }) + '\n');
-    res.end();
-  }
-});
+app.get('/api/ai/status', aiStatusHandler);
+// Deprecated alias kept for older frontends; behaves exactly like /api/ai/status.
+app.get('/api/ollama/status', aiStatusHandler);
 
 // ── GET /api/jobs ──
 app.get('/api/jobs', async (req, res) => {
