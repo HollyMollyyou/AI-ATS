@@ -148,7 +148,8 @@ export async function analyzeResumeWithAI(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
     signal,
-    timeoutMs: 45_000,
+    // Must exceed the backend's per-request deadline (~50s across its fallback chain).
+    timeoutMs: 60_000,
   });
   return data.analysis;
 }

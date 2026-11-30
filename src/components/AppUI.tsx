@@ -222,9 +222,12 @@ export function UIProvider({
                 want to keep it.
               </p>
               <p>
-                <strong>Optional services.</strong> When enabled, job and learning services receive
-                only skill names and a role title, not your resume file. Those services have their
-                own privacy policies. Ollama is an optional model connection.
+                <strong>Local by default, AI only by choice.</strong> Job and learning services
+                receive only recognized skill names and a role title — never your resume text.
+                AI resume analysis is different: only if you explicitly accept it, the extracted
+                resume text (up to about 15,000 characters) plus your target role are sent to the
+                analysis service connected to this app (Google AI, Gemini), whose own privacy
+                terms apply. Decline, and checks run entirely in your browser.
               </p>
             </div>
             <p className="field-hint">

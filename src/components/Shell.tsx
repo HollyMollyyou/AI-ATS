@@ -20,6 +20,7 @@ import { cn, downloadReport } from '../lib/utils';
 import { navigate } from '../lib/navigation';
 import { useWorkspace } from '../lib/workspace';
 import { DocsButton, useUI } from './AppUI';
+import { servicesEnabled } from '../services/api';
 
 const navigation = [
   { route: '/upload' as const, label: 'Upload New Resume', tooltip: 'Your resume', Icon: Upload },
@@ -135,11 +136,15 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
             <button
               className="privacy-status"
               aria-label="Privacy details"
-              title="Your resume stays local"
+              title={
+                servicesEnabled
+                  ? 'Your resume stays in this tab — AI analysis only with your consent'
+                  : 'Your resume stays local'
+              }
               onClick={() => openDialog('privacy')}
             >
               <ShieldCheck size={15} />
-              <span>Local workspace</span>
+              <span>{servicesEnabled ? 'Private workspace' : 'Local workspace'}</span>
             </button>
             <button
               className="icon-button help-icon"
@@ -264,7 +269,7 @@ export function NoAnalysis() {
       <p>
         Upload your resume for private, practical insights.
         <br />
-        No account. No guesswork.
+        No account.{servicesEnabled ? ' Consent first.' : ' No guesswork.'}
       </p>
       <div>
         <Button onClick={() => navigate('/upload')}>

@@ -20,6 +20,7 @@ import { useUI } from '../components/AppUI';
 import { cn, errorMessage, formatBytes } from '../lib/utils';
 import { validateResume } from '../lib/resume';
 import { navigate } from '../lib/navigation';
+import { servicesEnabled } from '../services/api';
 
 export function ResumeUpload() {
   const { file, setFile, loadSample } = useWorkspace();
@@ -179,7 +180,7 @@ export function ResumeUpload() {
             <div className="upload-panel-footer">
               <span>
                 <LockKeyhole size={12} />
-                Nothing leaves this tab.
+                {servicesEnabled ? 'Nothing leaves this tab without your consent.' : 'Nothing leaves this tab.'}
               </span>
               <Button disabled={!file || checking} onClick={() => navigate('/job-description')}>
                 Continue <ArrowRight size={16} />

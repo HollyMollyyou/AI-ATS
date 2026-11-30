@@ -72,6 +72,8 @@ VITE_GITHUB_URL=
 VITE_OLLAMA_MODEL=llama3.2:3b
 ```
 
+The backend itself applies an Origin allowlist (local dev/preview ports are allowed by default; set `CORS_ORIGIN` for anything else), a 120-requests-per-15-minutes per-IP limit for `/api` (stricter for `/api/resume/analyze`), and a small JSON body limit. Set `CORS_ORIGIN` in `server/.env` for deployed frontends.
+
 `BACKEND_PROXY_TARGET` is consumed only by the Vite development server. Browser requests use a relative `/api` path. In production, configure your web server to proxy `/api` to the real backend. Do not put API keys, provider credentials, or private tokens in `VITE_*` variables or frontend code.
 
 The frontend adapter is isolated in `src/services/api.ts`. The following are **new, documented integration contracts**, not claims about an existing backend.
@@ -154,7 +156,7 @@ No GitHub project URL was supplied. Set `VITE_GITHUB_URL` to the actual HTTPS Gi
 
 Resume files and extracted text stay in this tab's memory. Local analysis does not upload them. Refreshing clears real resumes and reports. UI preferences and a documentation link may be stored in localStorage; only the fact that a sample workspace was opened may be stored in sessionStorage.
 
-When explicitly enabled, optional job/learning services receive recognized skill names and a role title, **not the resume file**. Connected services have their own privacy requirements. The privacy dialog explains this behavior, and clearing a workspace requires confirmation.
+When explicitly enabled, optional job/learning services receive recognized skill names and a role title, **not the resume file**. AI resume analysis is the one exception: it runs only after you accept an explicit consent dialog, and then sends the extracted resume text (up to about 15,000 characters) plus the target role details to the analysis service connected to this app (Google AI, Gemini) — its own privacy terms apply. You can always keep analysis local instead, even after enabling services. Connected services have their own privacy requirements. The privacy dialog explains this behavior, and clearing a workspace requires confirmation.
 
 ## Design foundation
 

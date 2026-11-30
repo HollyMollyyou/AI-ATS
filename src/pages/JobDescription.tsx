@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowRight, ArrowUpRight, FileText, LoaderCircle, LockKeyhole } from 'lucide-react';
-import { Button, InfoTip } from '../components/ui';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  FileText,
+  LoaderCircle,
+  LockKeyhole,
+  ShieldCheck,
+} from 'lucide-react';
+import { Button, InfoTip, Modal } from '../components/ui';
 import { Progress } from '../components/Progress';
 import { useWorkspace } from '../lib/workspace';
+import { useUI } from '../components/AppUI';
 import { analyseResume, extractResume } from '../lib/resume';
 import { analyzeResumeWithAI, servicesEnabled } from '../services/api';
 import type { Analysis } from '../types';
@@ -21,7 +29,12 @@ export function JobDescriptionPage() {
     analysis,
     isSample,
     loadSample,
+    aiConsent,
+    setAiConsent,
   } = useWorkspace();
+  const { toast } = useUI();
+  const [consentOpen, setConsentOpen] = useState(false);
+  const pendingGeneral = useRef(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState('Reading your resume…');
@@ -35,7 +48,7 @@ export function JobDescriptionPage() {
     };
   }, []);
 
-  const runAnalysis = async (general = false) => {
+  const runAnalysis = async (general = false, forceLocal = false) => {
     setError('');
     if (!general && target.text.trim().length < 80) {
       setError(
@@ -78,13 +91,15 @@ export function JobDescriptionPage() {
             text: target.text.trim(),
           };
 
+      const willUseAI = servicesEnabled && !isSample && aiConsent && !forceLocal;
       let result: Analysis;
-      if (servicesEnabled && !isSample) {
+      if (willUseAI) {
         try {
-          if (alive.current) setStage('Evaluating with Gemini AI…');
+          if (alive.current) setStage('Evaluating with the connected AI service…');
           result = await analyzeResumeWithAI(text, fileInfo, targetInfo);
         } catch (aiErr) {
           console.warn('AI analysis fallback to local heuristics:', aiErr);
+          toast('AI analysis couldn’t complete — local browser checks were used instead.');
           result = analyseResume(text, fileInfo, targetInfo);
         }
       } else {
@@ -104,9 +119,17 @@ export function JobDescriptionPage() {
       }
     }
   };
+  const requestAnalysis = (general: boolean) => {
+    if (servicesEnabled && !isSample && !aiConsent) {
+      pendingGeneral.current = general;
+      setConsentOpen(true);
+      return;
+    }
+    void runAnalysis(general);
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void runAnalysis();
+    requestAnalysis(false);
   };
   const missingResume = !file && !resumeText;
 
@@ -152,9 +175,19 @@ export function JobDescriptionPage() {
                 <span className="eyebrow">A LITTLE CLARITY, COMING UP</span>
                 <h2>{stage}</h2>
                 <p>
-                  We’re working locally in your browser.
-                  <br />
-                  Your story stays right here.
+                  {servicesEnabled && !isSample && aiConsent ? (
+                    <>
+                      The connected AI service is reading the extracted resume text.
+                      <br />
+                      ATS Buddy stores nothing either way.
+                    </>
+                  ) : (
+                    <>
+                      We’re working locally in your browser.
+                      <br />
+                      Your story stays right here.
+                    </>
+                  )}
                 </p>
                 <div className="working-file">
                   <FileText size={14} />
@@ -242,7 +275,7 @@ export function JobDescriptionPage() {
                   Find my fit <ArrowRight size={17} />
                 </Button>
                 <div className="skip-analysis">
-                  <button type="button" onClick={() => void runAnalysis(true)}>
+                  <button type="button" onClick={() => requestAnalysis(true)}>
                     Skip for general ATS readiness <ArrowUpRight size={13} />
                   </button>
                   <InfoTip label="About general resume analysis">
@@ -255,10 +288,52 @@ export function JobDescriptionPage() {
           </section>
           <span className="form-local-note">
             <LockKeyhole size={12} />
-            Local analysis. No model or account required.
+            {servicesEnabled
+              ? 'Local checks by default — AI only with your explicit consent.'
+              : 'Local analysis. No model or account required.'}
           </span>
         </div>
       </div>
+      {consentOpen && (
+        <Modal title="Use AI analysis?" onClose={() => setConsentOpen(false)}>
+          <div className="modal-illustration">
+            <ShieldCheck size={28} />
+          </div>
+          <p className="modal-lead">Two honest ways to analyse this resume.</p>
+          <div className="privacy-list">
+            <p>
+              <strong>Stay local.</strong> Checks run entirely in your browser. Your resume text is
+              never sent anywhere — free, private, and offline-friendly.
+            </p>
+            <p>
+              <strong>Use AI.</strong> The extracted resume text (up to about 15,000 characters) and
+              the target role details you typed are sent to the AI service connected to this app
+              (Google AI, Gemini). Its own privacy terms then apply to that text. ATS Buddy itself
+              stores nothing, whatever you choose.
+            </p>
+          </div>
+          <div className="modal-actions">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setConsentOpen(false);
+                void runAnalysis(pendingGeneral.current, true);
+              }}
+            >
+              Keep it local
+            </Button>
+            <Button
+              onClick={() => {
+                setAiConsent(true);
+                setConsentOpen(false);
+                void runAnalysis(pendingGeneral.current);
+              }}
+            >
+              Send for AI analysis <ArrowRight size={15} />
+            </Button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

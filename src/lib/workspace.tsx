@@ -16,6 +16,9 @@ interface WorkspaceState {
   isSample: boolean;
   loadSample: () => void;
   clearWorkspace: () => void;
+  /** Whether the user agreed (this tab) to send resume text to the AI analysis service. */
+  aiConsent: boolean;
+  setAiConsent: (granted: boolean) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
@@ -47,6 +50,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     initialSample ? createSampleAnalysis() : null,
   );
   const [isSample, setIsSample] = useState(initialSample);
+  const [aiConsent, setAiConsent] = useState(false);
 
   const setFile = (nextFile: File | null) => {
     updateFile(nextFile);
@@ -74,6 +78,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     updateAnalysis(null);
     setIsSample(false);
     setSampleSession(false);
+    setAiConsent(false);
     navigate('/upload');
   };
   return (
@@ -90,6 +95,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         isSample,
         loadSample,
         clearWorkspace,
+        aiConsent,
+        setAiConsent,
       }}
     >
       {children}
