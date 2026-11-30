@@ -62,19 +62,24 @@ Sample companies and vacancies are fictional. Sample match scores are illustrati
 
 ## Optional backend integrations
 
-No backend was supplied, so integrations default to **disabled**. Copy `.env.example` to `.env.local` when real services are available:
+Integrations default to **disabled**. A real backend is included in `server/` (an Express proxy to Google AI Studio, Gemini). To enable it end-to-end:
+
+1. **Backend:** `npm --prefix server install`, then create `server/.env` from `server/.env.example` and set `GEMINI_API_KEY` (https://aistudio.google.com/app/apikey). `PORT` defaults to **3001**.
+2. **Frontend:** copy `.env.example` to `.env.local` and set:
 
 ```dotenv
 VITE_API_ENABLED=true
 VITE_API_BASE_PATH=/api
-BACKEND_PROXY_TARGET=http://127.0.0.1:8000
+BACKEND_PROXY_TARGET=http://127.0.0.1:3001
 VITE_GITHUB_URL=
-VITE_OLLAMA_MODEL=llama3.2:3b
 ```
+
+3. **Run both** in two terminals: `npm run dev` (frontend, proxies `/api` → `BACKEND_PROXY_TARGET`) and `npm run server` (or `npm run server:dev` for auto-reload). The dev server proxies `/api` only when `BACKEND_PROXY_TARGET` is set; the same proxy is configured for `vite preview`, so a backend-enabled build can be served locally with `npm run preview` as well.
+4. Restart the Vite dev server after changing `.env.local` — `VITE_*` values are baked in at startup. To use integrations from a production build, rebuild with the same `.env.local`; in a production deployment, also configure your web server/CDN to proxy `/api` to the backend.
 
 The backend itself applies an Origin allowlist (local dev/preview ports are allowed by default; set `CORS_ORIGIN` for anything else), a 120-requests-per-15-minutes per-IP limit for `/api` (stricter for `/api/resume/analyze`), and a small JSON body limit. Set `CORS_ORIGIN` in `server/.env` for deployed frontends.
 
-`BACKEND_PROXY_TARGET` is consumed only by the Vite development server. Browser requests use a relative `/api` path. In production, configure your web server to proxy `/api` to the real backend. Do not put API keys, provider credentials, or private tokens in `VITE_*` variables or frontend code.
+`BACKEND_PROXY_TARGET` is consumed by the Vite dev server and by `vite preview`. Browser requests use a relative `/api` path. In production, configure your web server to proxy `/api` to the real backend. Do not put API keys, provider credentials, or private tokens in `VITE_*` variables or frontend code.
 
 The frontend adapter is isolated in `src/services/api.ts`. The following are **new, documented integration contracts**, not claims about an existing backend.
 
