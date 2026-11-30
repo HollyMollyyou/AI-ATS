@@ -81,7 +81,7 @@ export function JobDescriptionPage() {
       let result: Analysis;
       if (servicesEnabled && !isSample) {
         try {
-          if (alive.current) setStage('Evaluating with Gemini AI…');
+          if (alive.current) setStage('Evaluating…');
           result = await analyzeResumeWithAI(text, fileInfo, targetInfo);
         } catch (aiErr) {
           console.warn('AI analysis fallback to local heuristics:', aiErr);
