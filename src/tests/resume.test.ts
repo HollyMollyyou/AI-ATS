@@ -130,3 +130,55 @@ describe('transparent local analysis', () => {
     expect(sample.scores.jobFit).toBe(Math.round(79 * 0.8 + 75 * 0.2));
   });
 });
+
+describe('expanded dictionary, negation and date ranges', () => {
+  it('does not count explicitly negated skills as present', () => {
+    const comparison = compareSkills(
+      'No experience with Docker. Comfortable with Kubernetes. Strong React developer.',
+      'Docker, Kubernetes, React',
+    );
+    expect(comparison.find((skill) => skill.id === 'docker')?.status).toBe('missing');
+    expect(comparison.find((skill) => skill.id === 'kubernetes')?.status).toBe('matched');
+    expect(comparison.find((skill) => skill.id === 'react')?.status).toBe('matched');
+  });
+  it('hides negated skills from the detected skills list', () => {
+    const analysis = analyseResume(
+      'Summary\nNo experience with Docker whatsoever. Skills: TypeScript, React.',
+      file,
+      null,
+    );
+    expect(analysis.skills.map((skill) => skill.id)).not.toContain('docker');
+    expect(analysis.skills.map((skill) => skill.id)).toEqual(
+      expect.arrayContaining(['typescript', 'react']),
+    );
+  });
+  it('matches real synonyms and expanded coverage (cicd, cloud tooling)', () => {
+    const comparison = compareSkills(
+      'Built pipelines with circleci and managed infrastructure with Terraform on AWS.',
+      'CI/CD, Terraform, AWS',
+    );
+    expect(comparison.find((skill) => skill.id === 'cicd')?.status).toBe('matched');
+    expect(comparison.find((skill) => skill.id === 'terraform')?.status).toBe('matched');
+    expect(comparison.find((skill) => skill.id === 'aws')?.status).toBe('matched');
+  });
+  it('estimates career span from year ranges when explicit years are absent', () => {
+    expect(extractExperienceYears('Worked 2015-2018 at Acme. Senior dev 2018-2022 at Beta.')).toBe(
+      7,
+    );
+    const present = extractExperienceYears('Dev 2015 - Present at Acme.');
+    expect(present).toBe(new Date().getFullYear() - 2015);
+  });
+  it('prefers explicitly stated years over the date range', () => {
+    expect(
+      extractExperienceYears('4 years of experience. Worked 2010-2022 at earlier career roles.'),
+    ).toBe(4);
+  });
+  it('accepts international phone formats', () => {
+    const analysis = analyseResume(
+      'Summary\nReach me at +91 98765 43210 for a chat. Experience and skills sections below.',
+      file,
+      null,
+    );
+    expect(analysis.checks.find((check) => check.id === 'phone')?.passed).toBe(true);
+  });
+});

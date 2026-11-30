@@ -6,7 +6,7 @@ import type {
   Skill,
   SkillComparison,
 } from '../types';
-import { SKILL_DICTIONARY, findTerm, hasBasicQualifier } from './skills';
+import { SKILL_DICTIONARY, findConfirmedTerm, findTerm, hasBasicQualifier } from './skills';
 import { weightedSkillMatch } from './utils';
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -87,20 +87,39 @@ export async function extractResume(
 export function extractExperienceYears(text: string): number | null {
   const matches = [
     ...text.matchAll(
-      /\b(\d{1,2})\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:professional\s+|relevant\s+|hands-on\s+)?(?:experience|in\b|working|developing)/gi,
+      /\b(?:over\s+)?(\d{1,2})\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:professional\s+|relevant\s+|hands-on\s+)?(?:experience|in\b|working|developing)/gi,
     ),
   ];
   const years = matches
     .map((match) => Number(match[1]))
     .filter((value) => value > 0 && value <= 50);
-  return years.length ? Math.max(...years) : null;
+  if (years.length) return Math.max(...years);
+
+  // Fallback: span between the earliest start year and the latest end year in the
+  // document (e.g. "2015 - Present"). An estimate of career length, not a measure
+  // of relevant experience — only used when no explicit years are stated.
+  const rangePattern = /\b((?:19|20)\d{2})\s*[-–—]\s*((?:19|20)\d{2}|present|current|now|today)\b/gi;
+  const now = new Date().getFullYear();
+  let minStart = Number.POSITIVE_INFINITY;
+  let maxEnd = Number.NEGATIVE_INFINITY;
+  for (const match of text.matchAll(rangePattern)) {
+    const start = Number(match[1]);
+    const end = /present|current|now|today/i.test(match[2]) ? now : Number(match[2]);
+    if (start >= 1950 && start <= now && end >= start && end <= now + 1) {
+      minStart = Math.min(minStart, start);
+      maxEnd = Math.max(maxEnd, end);
+    }
+  }
+  if (!Number.isFinite(minStart)) return null;
+  const span = maxEnd - minStart;
+  return span >= 1 && span <= 50 ? span : null;
 }
 
 export function compareSkills(resumeText: string, jobText: string): SkillComparison[] {
   return SKILL_DICTIONARY.filter((definition) => findTerm(jobText, definition.terms)).map(
     (definition) => {
-      const exact = findTerm(resumeText, definition.terms);
-      const related = definition.related ? findTerm(resumeText, definition.related) : null;
+      const exact = findConfirmedTerm(resumeText, definition.terms);
+      const related = definition.related ? findConfirmedTerm(resumeText, definition.related) : null;
       const basic = exact ? hasBasicQualifier(resumeText, exact) : false;
       const status = exact && !basic ? 'matched' : exact || related ? 'partial' : 'missing';
       return {
@@ -150,10 +169,18 @@ export function analyseResume(
     {
       id: 'phone',
       label: 'Phone number included',
-      passed: /(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)\d{3}[\s.-]?\d{4}\b/.test(text),
+      passed: (() => {
+        const matches = text.match(/(?:\+?\d[\d\s().\-/]{8,}\d)/g);
+        return (
+          matches?.some((candidate) => {
+            const digits = candidate.replace(/\D/g, '');
+            return digits.length >= 10 && digits.length <= 15;
+          }) ?? false
+        );
+      })(),
       weight: 6,
       description:
-        'A common phone-number pattern is present; international formats may need manual review.',
+        'A phone-like pattern with 10–15 digits was detected; format and validity aren’t verified.',
     },
     {
       id: 'experience',
@@ -220,7 +247,7 @@ export function analyseResume(
       sectionChecks.filter((check) => check.passed).length * 7.5,
   );
   const skills: Skill[] = SKILL_DICTIONARY.filter((definition) =>
-    findTerm(text, definition.terms),
+    findConfirmedTerm(text, definition.terms),
   ).map(({ id, name, category }) => ({ id, name, category }));
   const comparison = target ? compareSkills(text, target.text) : [];
   const skillMatch = weightedSkillMatch(comparison);
