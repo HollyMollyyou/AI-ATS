@@ -100,3 +100,10 @@ export function downloadReport(analysis: Analysis): void {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function scoreTierClass(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '';
+  if (value >= 75) return 'score-high';
+  if (value >= 50) return 'score-mid';
+  return 'score-low';
+}

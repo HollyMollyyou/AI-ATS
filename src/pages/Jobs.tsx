@@ -8,7 +8,6 @@ import {
   BriefcaseBusiness,
   Building2,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Globe2,
@@ -21,16 +20,39 @@ import {
 } from 'lucide-react';
 import { AnalysisContext, NoAnalysis, PageHeading } from '../components/Shell';
 import { Button, EmptyState, InfoTip, Modal, Skeleton } from '../components/ui';
+import { CustomSelect, type SelectOption } from '../components/CustomSelect';
 import { useWorkspace } from '../lib/workspace';
 import { useUI } from '../components/AppUI';
 import { SAMPLE_JOBS } from '../data/demo';
 import { fetchJobs, servicesEnabled } from '../services/api';
-import { cn, errorMessage, safeExternalUrl } from '../lib/utils';
+import { cn, errorMessage, safeExternalUrl, scoreTierClass } from '../lib/utils';
 import { navigate } from '../lib/navigation';
 import type { Job } from '../types';
 
 type SortKey = 'match' | 'title' | 'company';
 const PAGE_SIZE = 6;
+
+const SORT_OPTIONS: SelectOption[] = [
+  { value: 'match-desc', label: 'Best match first' },
+  { value: 'match-asc', label: 'Lowest match first' },
+  { value: 'title-asc', label: 'Job title: A to Z' },
+  { value: 'title-desc', label: 'Job title: Z to A' },
+  { value: 'company-asc', label: 'Company: A to Z' },
+  { value: 'company-desc', label: 'Company: Z to A' },
+];
+
+const WORK_TYPE_OPTIONS: SelectOption[] = [
+  { value: 'all', label: 'Any arrangement' },
+  { value: 'Remote', label: 'Remote' },
+  { value: 'Hybrid', label: 'Hybrid' },
+  { value: 'On-site', label: 'On-site' },
+];
+
+const MATCH_FILTER_OPTIONS: SelectOption[] = [
+  { value: '0', label: 'All match scores' },
+  { value: '80', label: '80% and above' },
+  { value: '90', label: '90% and above' },
+];
 
 export function JobsPage() {
   const { analysis, setTarget } = useWorkspace();
@@ -272,56 +294,43 @@ export function JobsPage() {
               Filters
               {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
             </button>
-            <div className="sort-select">
-              <ArrowUpDown size={13} />
-              <select
-                aria-label="Sort opportunities"
-                value={`${sort}-${direction}`}
-                onChange={(event) => {
-                  const [nextSort, nextDirection] = event.target.value.split('-');
-                  setSort(nextSort as SortKey);
-                  setDirection(nextDirection as 'asc' | 'desc');
-                }}
-              >
-                <option value="match-desc">Best match first</option>
-                <option value="match-asc">Lowest match first</option>
-                <option value="title-asc">Job title: A to Z</option>
-                <option value="title-desc">Job title: Z to A</option>
-                <option value="company-asc">Company: A to Z</option>
-                <option value="company-desc">Company: Z to A</option>
-              </select>
-              <ChevronDown size={12} />
-            </div>
+            <CustomSelect
+              icon={<ArrowUpDown size={13} />}
+              aria-label="Sort opportunities"
+              value={`${sort}-${direction}`}
+              options={SORT_OPTIONS}
+              align="right"
+              onChange={(val) => {
+                const [nextSort, nextDirection] = val.split('-');
+                setSort(nextSort as SortKey);
+                setDirection(nextDirection as 'asc' | 'desc');
+              }}
+            />
           </div>
         </div>
         {filtersOpen && (
           <div className="job-filters" id="job-filters">
             <div>
               <label htmlFor="work-type">Work arrangement</label>
-              <select
+              <CustomSelect
                 id="work-type"
-                className="input"
+                align="left"
+                className="filter-select"
                 value={workType}
-                onChange={(event) => setWorkType(event.target.value)}
-              >
-                <option value="all">Any arrangement</option>
-                <option>Remote</option>
-                <option>Hybrid</option>
-                <option>On-site</option>
-              </select>
+                onChange={setWorkType}
+                options={WORK_TYPE_OPTIONS}
+              />
             </div>
             <div>
               <label htmlFor="match-filter">Match score</label>
-              <select
+              <CustomSelect
                 id="match-filter"
-                className="input"
+                align="left"
+                className="filter-select"
                 value={minMatch}
-                onChange={(event) => setMinMatch(event.target.value)}
-              >
-                <option value="0">All match scores</option>
-                <option value="80">80% and above</option>
-                <option value="90">90% and above</option>
-              </select>
+                onChange={setMinMatch}
+                options={MATCH_FILTER_OPTIONS}
+              />
             </div>
             <div>
               <label htmlFor="job-location">Location</label>
@@ -504,7 +513,7 @@ export function JobsPage() {
                     </td>
                     <td className="salary-cell">{job.salary || 'Not disclosed'}</td>
                     <td>
-                      <div className={cn('table-match', job.match >= 80 && 'strong-match')}>
+                      <div className={cn('table-match', job.match >= 80 && 'strong-match', scoreTierClass(job.match))}>
                         <span>{job.match}%</span>
                         <span className="table-match-track">
                           <i style={{ width: `${job.match}%` }} />
@@ -615,7 +624,7 @@ export function JobsPage() {
               <h3>{selectedJob.title}</h3>
               <p>{selectedJob.company}</p>
             </div>
-            <span className="job-detail-match">
+            <span className={cn('job-detail-match', scoreTierClass(selectedJob.match))}>
               {selectedJob.match}%<small>{isDemo ? 'sample match' : 'match'}</small>
             </span>
           </div>

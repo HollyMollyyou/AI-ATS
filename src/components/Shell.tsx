@@ -56,7 +56,7 @@ function GitHubIcon() {
 
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   const workspace = useRef<HTMLElement>(null);
-  const { openDialog, docsUrl } = useUI();
+  const { openDialog } = useUI();
   const { analysis } = useWorkspace();
   const onboarding = route === '/upload' || route === '/job-description';
 
@@ -91,35 +91,6 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
               );
             })}
           </div>
-          <div className="rail-bottom">
-            {docsUrl ? (
-              <a
-                className="nav-item github-link"
-                href={docsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="View GitHub repository"
-                title="GitHub repository"
-              >
-                <GitHubIcon />
-                <span className="rail-tooltip" aria-hidden="true">
-                  GitHub repository <ArrowUpRight size={12} />
-                </span>
-              </a>
-            ) : (
-              <button
-                className="nav-item github-link"
-                onClick={() => openDialog('docs')}
-                aria-label="Configure GitHub repository"
-                title="GitHub repository"
-              >
-                <GitHubIcon />
-                <span className="rail-tooltip" aria-hidden="true">
-                  GitHub repository <ArrowUpRight size={12} />
-                </span>
-              </button>
-            )}
-          </div>
         </nav>
       </aside>
       <section id="curved" className="workspace-main" ref={workspace} aria-label="Workspace">
@@ -149,6 +120,16 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
             >
               <CircleHelp size={18} strokeWidth={1.5} />
             </button>
+            <a
+              className="icon-button github-header-icon"
+              href="https://github.com/HollyMollyyou/AI-ATS"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="View on GitHub"
+              title="GitHub repository"
+            >
+              <GitHubIcon />
+            </a>
             <DocsButton />
           </div>
         </header>

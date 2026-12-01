@@ -14,7 +14,7 @@ import { Button, Modal } from './ui';
 import { safeExternalUrl } from '../lib/utils';
 import { useWorkspace } from '../lib/workspace';
 
-export type DialogType = 'methodology' | 'docs' | 'privacy' | 'clear' | null;
+export type DialogType = 'methodology' | 'docs' | 'techstack' | 'privacy' | 'clear' | null;
 interface UIContextType {
   openDialog: (dialog: DialogType) => void;
   toast: (message: string) => void;
@@ -23,13 +23,15 @@ interface UIContextType {
 const UIContext = createContext<UIContextType | null>(null);
 
 function initialDocsUrl() {
-  const fromEnv = safeExternalUrl(import.meta.env.VITE_GITHUB_URL, ['github.com']);
+  const fromEnv = safeExternalUrl(import.meta.env.VITE_DOCS_URL, ['react.dev', 'github.com']);
   if (fromEnv) return fromEnv;
   try {
-    return safeExternalUrl(localStorage.getItem('ats-buddy:docs-url'), ['github.com']);
+    const saved = safeExternalUrl(localStorage.getItem('ats-buddy:docs-url'), ['react.dev', 'github.com']);
+    if (saved) return saved;
   } catch {
-    return null;
+    /* ignore storage error */
   }
+  return 'https://react.dev/';
 }
 
 export function UIProvider({
@@ -128,6 +130,47 @@ export function UIProvider({
               </Button>
               <Button onClick={saveRepository}>
                 Save link <Check size={15} />
+              </Button>
+            </div>
+          </Modal>
+        )}
+        {dialog === 'techstack' && (
+          <Modal
+            title="Built with"
+            onClose={() => openDialog(null)}
+            className="techstack-modal"
+          >
+            <p className="muted">
+              Every tool and library behind ATS Buddy, linked to its official docs.
+            </p>
+            <div className="techstack-grid">
+              <TechCategory title="Frontend">
+                <TechItem name="React" version="19" url="https://react.dev/" description="UI library" />
+                <TechItem name="TypeScript" version="5.9" url="https://www.typescriptlang.org/docs/" description="Type safety" />
+                <TechItem name="Vite" version="7" url="https://vite.dev/guide/" description="Build tool & dev server" />
+                <TechItem name="Lucide React" url="https://lucide.dev/guide/packages/lucide-react" description="Icon library" />
+              </TechCategory>
+              <TechCategory title="Document Parsing">
+                <TechItem name="PDF.js" url="https://mozilla.github.io/pdf.js/" description="PDF text extraction" />
+                <TechItem name="Mammoth" url="https://github.com/mwilliamson/mammoth.js" description="DOCX reader" />
+              </TechCategory>
+              <TechCategory title="Backend">
+                <TechItem name="Node.js" url="https://nodejs.org/en/docs" description="Runtime environment" />
+                <TechItem name="Express" version="4" url="https://expressjs.com/" description="API proxy server" />
+              </TechCategory>
+              <TechCategory title="AI & Services">
+                <TechItem name="Ollama" url="https://github.com/ollama/ollama#readme" description="Local LLM inference" />
+                <TechItem name="RapidAPI (JSearch)" url="https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch" description="Job search API" />
+              </TechCategory>
+              <TechCategory title="Testing & Quality">
+                <TechItem name="Vitest" url="https://vitest.dev/" description="Unit test runner" />
+                <TechItem name="Playwright" url="https://playwright.dev/docs/intro" description="End-to-end testing" />
+                <TechItem name="Prettier" url="https://prettier.io/docs/" description="Code formatter" />
+              </TechCategory>
+            </div>
+            <div className="modal-actions">
+              <Button onClick={() => openDialog(null)}>
+                Close <Check size={15} />
               </Button>
             </div>
           </Modal>
@@ -274,20 +317,53 @@ export function useUI() {
   return context;
 }
 
-export function DocsButton() {
-  const { openDialog, docsUrl } = useUI();
-  return docsUrl ? (
+function TechCategory({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="tech-category">
+      <h3 className="tech-category-title">{title}</h3>
+      <div className="tech-items">{children}</div>
+    </div>
+  );
+}
+
+function TechItem({
+  name,
+  version,
+  url,
+  description,
+}: {
+  name: string;
+  version?: string;
+  url: string;
+  description: string;
+}) {
+  return (
     <a
-      className="button button-secondary button-sm"
-      href={docsUrl}
+      className="tech-item"
+      href={url}
       target="_blank"
       rel="noopener noreferrer"
+      title={`${name} documentation`}
     >
-      View Docs <ExternalLink size={13} />
+      <div className="tech-item-header">
+        <span className="tech-item-name">{name}</span>
+        {version && <span className="tech-item-version">v{version}</span>}
+      </div>
+      <span className="tech-item-desc">{description}</span>
+      <ExternalLink size={11} className="tech-item-arrow" />
     </a>
-  ) : (
-    <Button variant="secondary" size="sm" onClick={() => openDialog('docs')}>
-      View Docs <ArrowUpRight size={14} />
-    </Button>
+  );
+}
+
+export function DocsButton() {
+  const { openDialog } = useUI();
+  return (
+    <button
+      className="button button-secondary button-sm"
+      onClick={() => openDialog('techstack')}
+      title="View technology documentation"
+    >
+      View Docs <BookOpen size={13} />
+    </button>
   );
 }

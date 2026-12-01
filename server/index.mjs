@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
+import { analyzeResumeNLP, computeTfIdfCosineSimilarity } from './atsEngine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Load server/.env first, then root .env.local as fallback
@@ -299,7 +300,7 @@ app.post('/api/ollama/pull', async (req, res) => {
   }
 });
 
-// ── JSEARCH API (Live job aggregator inspired by sanidhyy/jobs-react-native) ──
+// ── JSEARCH API (Live job aggregator) ──
 async function fetchJSearchJobs(title, skills = []) {
   const rapidApiKey = process.env.RAPID_API_KEY?.trim();
   if (!rapidApiKey) return null;
@@ -435,6 +436,54 @@ async function fetchJSearchJobs(title, skills = []) {
   }
 }
 
+/**
+ * Score each job against candidate skills/title via TF-IDF + skill overlap,
+ * and guarantee no two jobs in the same response share an identical match %.
+ */
+function ensureUniqueJobMatches(jobs, candidateSkills, titleQuery) {
+  const candidateText = `${titleQuery} ${candidateSkills.join(' ')}`.trim();
+  const candidateLower = candidateSkills.map((s) => s.toLowerCase());
+  const used = new Set();
+
+  return jobs.map((job, idx) => {
+    const jobText = `${job.title} ${job.description} ${(job.skills || []).join(' ')}`;
+    const jobLower = jobText.toLowerCase();
+
+    const matchedSkills = candidateLower.filter((s) => jobLower.includes(s)).length;
+    const skillRatio = candidateLower.length > 0 ? matchedSkills / candidateLower.length : 0.4;
+    const tfidf = candidateText ? computeTfIdfCosineSimilarity(candidateText, jobText) : 50;
+
+    let score = Math.round(58 + skillRatio * 26 + (tfidf / 100) * 14);
+    if (Number.isFinite(job.match) && job.match > 0) {
+      // Blend with existing score if present, then differentiate
+      score = Math.round(score * 0.7 + job.match * 0.3);
+    }
+    score = Math.max(55, Math.min(98, score));
+
+    // Nudge if this exact percentage is already taken
+    let step = 0;
+    while (used.has(score) && step < 45) {
+      step++;
+      const down = score - step;
+      const up = score + step;
+      if (down >= 55 && !used.has(down)) {
+        score = down;
+        break;
+      }
+      if (up <= 98 && !used.has(up)) {
+        score = up;
+        break;
+      }
+    }
+    if (used.has(score)) {
+      score = Math.max(50, Math.min(99, 98 - idx));
+    }
+    used.add(score);
+
+    return { ...job, match: score };
+  });
+}
+
 // ── GET /api/jobs ──
 app.get('/api/jobs', async (req, res) => {
   const skillsQuery = req.query.skills ? String(req.query.skills) : '';
@@ -449,12 +498,12 @@ app.get('/api/jobs', async (req, res) => {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  // 1. If RapidAPI JSearch is configured (from sanidhyy/jobs-react-native), query real live listings
+  // 1. If RapidAPI JSearch is configured, query real live listings
   if (process.env.RAPID_API_KEY) {
     try {
       const liveJobs = await fetchJSearchJobs(titleQuery, candidateSkills);
       if (liveJobs && liveJobs.length > 0) {
-        return res.json({ jobs: liveJobs });
+        return res.json({ jobs: ensureUniqueJobMatches(liveJobs, candidateSkills, titleQuery) });
       }
     } catch (jSearchErr) {
       console.warn('[JSearch] Live search failed, falling back to AI generator:', jSearchErr.message);
@@ -523,7 +572,7 @@ Ensure url is an HTTPS URL. Ensure workType is strictly "Remote", "Hybrid", or "
       };
     });
 
-    res.json({ jobs: sanitizedJobs });
+    res.json({ jobs: ensureUniqueJobMatches(sanitizedJobs, candidateSkills, titleQuery) });
   } catch (err) {
     console.error('[AI ATS Proxy] Jobs error:', err.message);
     res.status(502).json({ error: `Could not load job recommendations: ${err.message}` });
@@ -592,173 +641,60 @@ Return a JSON object with a "videos" array. Each item must strictly follow:
   }
 });
 
-// ── POST /api/resume/analyze ──
+// ── POST /api/resume/analyze (Hybrid: Deterministic NLP primary + optional LLM enrichment) ──
 app.post('/api/resume/analyze', async (req, res) => {
   const { text, file, target } = req.body;
   if (!text || typeof text !== 'string') {
     return res.status(400).json({ error: 'Resume text is required' });
   }
 
+  // 1. Primary deterministic NLP analysis (TF-IDF, cosine similarity, skill & section checks)
+  const analysis = analyzeResumeNLP(text, file, target);
+
+  // 2. Optional LLM enrichment only if a provider is actively ready
   try {
-    const prompt = `You are a world-class ATS (Applicant Tracking System) parser and Executive Technical Recruiter.
-Analyze the following resume text thoroughly and realistically.
+    const canUseGemini = LLM_PROVIDER === 'gemini' && Boolean(getApiKey());
+    const canUseOllama = LLM_PROVIDER === 'ollama' && (await checkOllamaStatus()).ready;
 
-RESUME TEXT:
+    if (canUseGemini || canUseOllama) {
+      const prompt = `You are a technical recruiter reviewing an ATS analysis.
+RESUME TEXT (excerpt):
 """
-${text.slice(0, 15000)}
+${text.slice(0, 8000)}
 """
+${target ? `TARGET JOB: ${target.title} at ${target.company}\n${target.text.slice(0, 3000)}` : 'TARGET JOB: General ATS readiness'}
 
-${
-  target
-    ? `TARGET JOB:
-Title: ${target.title}
-Company: ${target.company}
-Description:
-${target.text}`
-    : 'TARGET JOB: None (Assess for general ATS readiness)'
-}
+Deterministic baseline found:
+- Readiness: ${analysis.scores.readiness}/100
+- Skill Match: ${analysis.scores.skillMatch ?? 'N/A'}
+- Skills detected: ${analysis.skills.map((s) => s.name).join(', ') || 'None'}
 
-Evaluate this specific resume realistically:
-1. "readiness": Integer 0-100 reflecting overall ATS readiness (contact info, clear sections, impact metrics, formatting).
-2. "parseability": Integer 0-100 reflecting how cleanly and reliably an ATS parser extracts data from this text.
-3. "experienceYears": Number of years of experience stated or implied in the resume (integer or null).
-4. "requiredYears": Number of years required by the target job (integer or null).
-5. "skills": Array of all real technical, domain, and soft skills identified in the resume. Each object:
-   { "id": "lowercase-slug", "name": "Skill Name", "category": "Development" | "Design" | "Tools & workflow" | "Data" | "Professional" }
-6. "comparison": Array comparing skills requested in the target job with those found in the resume. If no target job, return empty array [].
-   Each item: {
-     "id": "lowercase-slug",
-     "required": "Skill Name",
-     "existing": "Matching skill or null",
-     "status": "matched" | "partial" | "missing",
-     "category": "Development" | "Design" | "Tools & workflow" | "Data" | "Professional",
-     "detail": "Specific reason for match, partial match, or gap"
-   }
-7. "checks": Array of 10 standard ATS checks. Each item: { "id": string, "label": string, "passed": boolean, "weight": number, "description": string }
-   IDs and weights:
-   - "text" (weight: 18, label: "Readable resume text")
-   - "email" (weight: 10, label: "Email address included")
-   - "phone" (weight: 6, label: "Phone number included")
-   - "experience" (weight: 14, label: "Clear experience section")
-   - "education" (weight: 10, label: "Education section present")
-   - "skills" (weight: 12, label: "Dedicated skills section")
-   - "projects" (weight: 8, label: "Projects or achievements")
-   - "impact" (weight: 8, label: "Measurable impact")
-   - "length" (weight: 8, label: "Focused resume length")
-   - "summary" (weight: 6, label: "Professional introduction")
-8. "recommendations": Array of 3 to 4 actionable, highly personalized recommendations tailored directly to what this candidate needs to improve:
-   { "id": "slug", "title": "...", "description": "...", "priority": "High priority" | "Worth improving" | "Fine-tuning", "detail": "..." }
+Return ONLY JSON with 3 to 4 concise, personalized recommendations:
+{
+  "recommendations": [
+    { "id": "slug", "title": "...", "description": "...", "priority": "High priority" | "Worth improving" | "Fine-tuning", "detail": "..." }
+  ]
+}`;
 
-Return ONLY the JSON object matching this schema.`;
-
-    const data = await callAI(prompt, true);
-
-    const clamp = (val, min, max, fallback) => {
-      const n = Number(val);
-      return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
-    };
-
-    const checks =
-      Array.isArray(data.checks) && data.checks.length === 10
-        ? data.checks.map((c) => ({
-            id: String(c.id),
-            label: String(c.label),
-            passed: Boolean(c.passed),
-            weight: Number(c.weight) || 10,
-            description: String(c.description),
-          }))
-        : [];
-
-    const computedReadiness = checks.length
-      ? checks.reduce((sum, c) => sum + (c.passed ? c.weight : 0), 0)
-      : clamp(data.readiness, 40, 98, 80);
-
-    const comparison = Array.isArray(data.comparison)
-      ? data.comparison.map((c) => ({
-          id: String(c.id || Math.random().toString(36).slice(2)),
-          required: String(c.required),
-          existing: c.existing ? String(c.existing) : null,
-          status: ['matched', 'partial', 'missing'].includes(c.status) ? c.status : 'missing',
-          category: ['Development', 'Design', 'Tools & workflow', 'Data', 'Professional'].includes(c.category)
-            ? c.category
-            : 'Development',
-          detail: String(c.detail || ''),
-        }))
-      : [];
-
-    const skillMatch = comparison.length
-      ? Math.round(
-          (comparison.reduce((sum, c) => sum + (c.status === 'matched' ? 1 : c.status === 'partial' ? 0.5 : 0), 0) /
-            comparison.length) *
-            100,
-        )
-      : null;
-
-    const expYears =
-      typeof data.experienceYears === 'number' && Number.isFinite(data.experienceYears)
-        ? Math.max(0, Math.round(data.experienceYears))
-        : null;
-    const reqYears =
-      typeof data.requiredYears === 'number' && Number.isFinite(data.requiredYears)
-        ? Math.max(0, Math.round(data.requiredYears))
-        : null;
-    const expMatch = reqYears && expYears ? Math.min(100, Math.round((expYears / reqYears) * 100)) : null;
-    const jobFit =
-      skillMatch !== null ? Math.round(expMatch !== null ? skillMatch * 0.8 + expMatch * 0.2 : skillMatch) : null;
-
-    const analysis = {
-      mode: 'local',
-      createdAt: new Date().toISOString(),
-      resume: {
-        name: file?.name || 'Uploaded_Resume.pdf',
-        size: Number(file?.size) || text.length,
-        pages: Number(file?.pages) || 1,
-        words: Number(file?.words) || text.trim().split(/\s+/).length,
-      },
-      target: target || null,
-      scores: {
-        readiness: clamp(computedReadiness, 0, 100, 80),
-        parseability: clamp(data.parseability, 50, 99, 85),
-        skillMatch,
-        experienceMatch: expMatch,
-        jobFit,
-      },
-      skills: Array.isArray(data.skills)
-        ? data.skills.map((s) => ({
-            id: String(s.id || s.name?.toLowerCase().replace(/[^a-z0-9]/g, '-')),
-            name: String(s.name),
-            category: ['Development', 'Design', 'Tools & workflow', 'Data', 'Professional'].includes(s.category)
-              ? s.category
-              : 'Development',
-          }))
-        : [],
-      comparison,
-      checks: checks.length
-        ? checks
-        : [
-            { id: 'text', label: 'Readable resume text', passed: true, weight: 18, description: 'Selectable text could be extracted.' },
-            { id: 'email', label: 'Email address included', passed: true, weight: 10, description: 'A recognizable email is present.' },
-            { id: 'experience', label: 'Clear experience section', passed: true, weight: 14, description: 'Experience section identified.' },
-            { id: 'skills', label: 'Dedicated skills section', passed: true, weight: 12, description: 'Skills section identified.' },
-          ],
-      recommendations: Array.isArray(data.recommendations)
-        ? data.recommendations.map((r) => ({
-            id: String(r.id || Math.random().toString(36).slice(2)),
-            title: String(r.title),
-            description: String(r.description),
-            priority: ['High priority', 'Worth improving', 'Fine-tuning'].includes(r.priority) ? r.priority : 'Worth improving',
-            detail: String(r.detail),
-          }))
-        : [],
-      experienceYears: expYears,
-      requiredYears: reqYears,
-    };
-
-    res.json({ analysis });
+      const data = await callAI(prompt, true);
+      if (Array.isArray(data?.recommendations) && data.recommendations.length > 0) {
+        analysis.recommendations = data.recommendations.slice(0, 4).map((r) => ({
+          id: String(r.id || Math.random().toString(36).slice(2)),
+          title: String(r.title),
+          description: String(r.description),
+          priority: ['High priority', 'Worth improving', 'Fine-tuning'].includes(r.priority)
+            ? r.priority
+            : 'Worth improving',
+          detail: String(r.detail),
+        }));
+      }
+    }
   } catch (err) {
-    console.error('[AI ATS Proxy] Resume analysis error:', err.message);
-    res.status(502).json({ error: `AI analysis failed: ${err.message}` });
+    // Graceful fallback: return deterministic NLP analysis without failing the request
+    console.warn('[AI ATS Proxy] LLM enrichment skipped, using NLP analysis:', err.message);
   }
+
+  res.json({ analysis });
 });
 
 // ── GET /api/health ──

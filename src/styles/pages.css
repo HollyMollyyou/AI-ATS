@@ -927,6 +927,161 @@
   height: 100%;
   cursor: pointer;
 }
+
+/* Custom Select Dropdowns */
+.custom-select-container {
+  position: relative;
+  display: inline-block;
+}
+
+.custom-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 10px;
+  height: 34px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--surface-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 140ms ease;
+  user-select: none;
+  font-family: inherit;
+}
+
+.custom-select-trigger:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.custom-select-trigger.is-open {
+  background: var(--surface);
+  border-color: var(--primary-bg, var(--charcoal));
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--primary-bg, var(--charcoal));
+}
+
+.custom-select-lead-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.custom-select-label {
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.custom-select-chevron {
+  color: var(--text-secondary);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+.custom-select-chevron.is-rotated {
+  transform: rotate(180deg);
+}
+
+.custom-select-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  z-index: 70;
+  min-width: 185px;
+  max-width: 280px;
+  padding: 5px;
+  margin: 0;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px -4px rgba(32, 32, 32, 0.14), 0 4px 12px -2px rgba(32, 32, 32, 0.08);
+  animation: select-dropdown-enter 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.custom-select-menu.align-right {
+  right: 0;
+  left: auto;
+}
+
+.custom-select-menu.align-left {
+  left: 0;
+  right: auto;
+}
+
+@keyframes select-dropdown-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.custom-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--charcoal);
+  cursor: pointer;
+  transition: background 100ms ease, color 100ms ease;
+  user-select: none;
+  font-family: inherit;
+}
+
+.custom-select-option-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.custom-select-option.is-focused {
+  background: #f4efe4;
+  color: var(--charcoal);
+}
+
+.custom-select-option.is-selected {
+  background: #ece4d2;
+  font-weight: 600;
+  color: var(--charcoal);
+}
+
+.custom-select-check {
+  color: var(--charcoal);
+  flex-shrink: 0;
+}
+
+/* In filter bar */
+.filter-select {
+  width: 100%;
+}
+.filter-select .custom-select-trigger {
+  width: 100%;
+  justify-content: space-between;
+  background: var(--surface-inset);
+  height: 35px;
+}
+.filter-select .custom-select-label {
+  max-width: none;
+}
 .job-filters {
   display: flex;
   align-items: flex-end;
@@ -1888,6 +2043,15 @@
   color: var(--text-secondary);
   white-space: nowrap;
 }
+.learning-select-wrap .custom-select-trigger {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+  background: var(--surface-muted);
+}
+.learning-select-wrap .custom-select-label {
+  max-width: 140px;
+}
 .learning-skill-select > div {
   display: flex;
   align-items: center;
@@ -2222,4 +2386,251 @@
   --ring-track-color: rgb(32 32 32 / 10%);
   --focus-ring: #75633b;
   color: var(--charcoal);
+}
+
+/* ── Pastel Card Theme Inspired by Reference UI ── */
+.readiness-card {
+  background: #f0f6ff !important;
+  border: 1px solid #dbeafe !important;
+  border-radius: 20px !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.04);
+}
+.readiness-card .readiness-copy > h2 {
+  color: #0f172a;
+  font-weight: 600;
+}
+.readiness-card .readiness-copy > p {
+  color: #475569;
+}
+.readiness-card .score-ring .ring-track {
+  stroke: rgba(37, 99, 235, 0.12);
+}
+.readiness-card .score-ring .ring-value {
+  stroke: #2563eb;
+}
+.readiness-card .score-ring strong {
+  color: #0f172a;
+}
+.readiness-card .readiness-checks {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(219, 234, 254, 0.9) !important;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-top: 12px;
+  margin-bottom: 14px;
+  color: #1e40af !important;
+  font-weight: 500;
+  transition: background 150ms ease;
+}
+.readiness-card .readiness-checks:hover {
+  background: #ffffff;
+}
+
+/* Asset Card 1: Lavender (Parseability) */
+.metric-card.card-lavender {
+  background: #f5f0fe !important;
+  border: 1px solid #eadcfc !important;
+  border-radius: 20px !important;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.04);
+}
+.metric-card.card-lavender .metric-icon {
+  background: #ffffff !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(234, 220, 252, 0.8) !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+  color: #7c3aed !important;
+}
+.metric-card.card-lavender .metric-value {
+  color: #18181b !important;
+  font-weight: 600;
+}
+.metric-card.card-lavender > h2 {
+  color: #2e1065;
+  font-weight: 600;
+}
+.metric-card.card-lavender .metric-mini-bar {
+  background: rgba(234, 220, 252, 0.9);
+}
+.metric-card.card-lavender .metric-mini-bar > span {
+  background: #8b5cf6 !important;
+}
+
+/* Asset Card 2: Mint Green (Skill Match) */
+.metric-card.card-mint {
+  background: #edf8f1 !important;
+  border: 1px solid #c7ebd3 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.04);
+}
+.metric-card.card-mint .metric-icon {
+  background: #ffffff !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(199, 235, 211, 0.8) !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+  color: #16a34a !important;
+}
+.metric-card.card-mint .metric-value {
+  color: #18181b !important;
+  font-weight: 600;
+}
+.metric-card.card-mint > h2 {
+  color: #064e3b;
+  font-weight: 600;
+}
+.metric-card.card-mint .metric-mini-bar {
+  background: rgba(199, 235, 211, 0.9);
+}
+.metric-card.card-mint .metric-mini-bar > span {
+  background: #10b981 !important;
+}
+
+/* Asset Card 3: Peach / Warm Apricot (Experience Match) */
+.metric-card.card-peach {
+  background: #fdf5ea !important;
+  border: 1px solid #fae3c6 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.04);
+}
+.metric-card.card-peach .metric-icon {
+  background: #ffffff !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(250, 227, 198, 0.8) !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+  color: #ea580c !important;
+}
+.metric-card.card-peach .metric-value {
+  color: #18181b !important;
+  font-weight: 600;
+}
+.metric-card.card-peach > h2 {
+  color: #431407;
+  font-weight: 600;
+}
+.metric-card.card-peach .metric-mini-bar {
+  background: rgba(250, 227, 198, 0.9);
+}
+.metric-card.card-peach .metric-mini-bar > span {
+  background: #f97316 !important;
+}
+
+/* ── Reference Pill Badges (+0.14%, +0.31%, +0.27%) ── */
+.metric-pill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.metric-pill.score-high {
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.25);
+}
+.metric-pill.score-mid {
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+.metric-pill.score-low {
+  color: #c53030;
+  background: #ffffff;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+/* Readiness Status Pill */
+.readiness-status {
+  padding: 3px 9px;
+  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  color: #1e40af;
+  font-weight: 550;
+  font-size: 10.5px;
+}
+.readiness-status .status-dot {
+  background: #2563eb;
+}
+
+/* JobFit value & bar */
+.job-fit-value > strong {
+  color: #0f172a;
+}
+.job-fit-value > span {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+.job-fit-value.score-high > span {
+  color: #15803d;
+  background: #ecfdf5;
+  border-color: #bbf7d0;
+}
+.job-fit-value.score-mid > span {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.job-fit-value.score-low > span {
+  color: #c53030;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.job-match-bar.score-high > span {
+  background: #10b981;
+}
+.job-match-bar.score-mid > span {
+  background: #f59e0b;
+}
+.job-match-bar.score-low > span {
+  background: #f87171;
+}
+
+/* Jobs table & detail match */
+.table-match.score-high > span:first-child {
+  color: #15803d;
+  font-weight: 600;
+}
+.table-match.score-high .table-match-track > i {
+  background: #10b981;
+}
+
+.table-match.score-mid > span:first-child {
+  color: #b45309;
+  font-weight: 600;
+}
+.table-match.score-mid .table-match-track > i {
+  background: #f59e0b;
+}
+
+.table-match.score-low > span:first-child {
+  color: #c53030;
+  font-weight: 600;
+}
+.table-match.score-low .table-match-track > i {
+  background: #f87171;
+}
+
+.job-detail-match.score-high {
+  color: #15803d;
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+}
+.job-detail-match.score-mid {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+.job-detail-match.score-low {
+  color: #c53030;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
 }

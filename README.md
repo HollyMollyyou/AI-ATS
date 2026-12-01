@@ -2,10 +2,6 @@
 
 A little clarity for your next career move. A complete, responsive React 19 + TypeScript frontend for private resume-readiness checks, role alignment, job discovery, and skill-gap analysis.
 
-## Initial workspace audit
-
-The supplied workspace contained the three design-reference images in `uploads/`, but **no existing application source, package.json, routes, dependencies, Git history, or API contracts**. There was no existing implementation to preserve or safely modify. This project is therefore a new, self-contained frontend built around the requested flow. It does not claim to have migrated an unavailable codebase.
-
 ## Run
 
 Requires Node.js **22.13 or newer** (for the current PDF.js version).

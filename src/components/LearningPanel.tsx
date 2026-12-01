@@ -1,4 +1,5 @@
-import { ArrowUpRight, BookOpen, ChevronDown, Sparkles, Youtube } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Sparkles, Youtube } from 'lucide-react';
+import { CustomSelect } from './CustomSelect';
 import type { SkillComparison } from '../types';
 
 interface SearchQueryItem {
@@ -76,21 +77,20 @@ export function LearningPanel({
       {gaps.length > 0 && (
         <div className="learning-skill-select">
           <label htmlFor="learning-skill">LEARNING FOR</label>
-          <div>
-            <select
-              id="learning-skill"
-              value={selected}
-              onChange={(event) => onSelect(event.target.value)}
-            >
-              <option value="">All growth areas</option>
-              {gaps.map((skill) => (
-                <option key={skill.id} value={skill.required}>
-                  {skill.required}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={13} />
-          </div>
+          <CustomSelect
+            id="learning-skill"
+            align="right"
+            className="learning-select-wrap"
+            value={selected}
+            onChange={onSelect}
+            options={[
+              { value: '', label: 'All growth areas' },
+              ...gaps.map((skill) => ({
+                value: skill.required,
+                label: skill.required,
+              })),
+            ]}
+          />
         </div>
       )}
 

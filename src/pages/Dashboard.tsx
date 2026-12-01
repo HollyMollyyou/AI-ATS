@@ -17,7 +17,7 @@ import { ScoreRing } from '../components/Charts';
 import { useWorkspace } from '../lib/workspace';
 import { useUI } from '../components/AppUI';
 import { navigate } from '../lib/navigation';
-import { cn } from '../lib/utils';
+import { cn, scoreTierClass } from '../lib/utils';
 
 export function Dashboard() {
   const { analysis } = useWorkspace();
@@ -76,7 +76,7 @@ export function Dashboard() {
           <div className="readiness-main">
             <ScoreRing value={scores.readiness} size={132} label="ATS readiness" />
             <div className="readiness-copy">
-              <span className="readiness-status">
+              <span className={cn('readiness-status', scoreTierClass(scores.readiness))}>
                 <span className="status-dot" />
                 {readinessLabel}
               </span>
@@ -102,6 +102,7 @@ export function Dashboard() {
           icon={<ScanText size={19} strokeWidth={1.5} />}
           description="How clearly your resume reads."
           tooltip="Based on extracted text quality and recognizable section headings. This is not a guarantee that a specific ATS can parse your document layout."
+          variant="lavender"
         />
         <MetricCard
           value={scores.skillMatch}
@@ -113,6 +114,7 @@ export function Dashboard() {
               : 'Add a role to find your alignment.'
           }
           tooltip="Recognized role skills found in your resume. Exact mentions count fully, related or introductory mentions count half. Keywords are not a measure of proficiency."
+          variant="mint"
         />
         <MetricCard
           value={scores.experienceMatch}
@@ -126,6 +128,7 @@ export function Dashboard() {
                 : 'A target role gives this context.'
           }
           tooltip="Ratio of explicitly stated years of experience to the years requested, capped at 100%. Not assessed when either document doesn’t state a comparable number."
+          variant="peach"
         />
       </div>
       <div className="dashboard-middle-grid">
@@ -221,7 +224,7 @@ export function Dashboard() {
                   <h3>{target.title || 'Your next role'}</h3>
                   <p>{target.company || 'From your job description'}</p>
                 </div>
-                <div className="job-fit-value">
+                <div className={cn('job-fit-value', scoreTierClass(scores.jobFit))}>
                   <strong>
                     {scores.jobFit ?? '—'}
                     <span>{scores.jobFit === null ? '' : '%'}</span>
@@ -230,7 +233,7 @@ export function Dashboard() {
                 </div>
               </div>
               <div
-                className="job-match-bar"
+                className={cn('job-match-bar', scoreTierClass(scores.jobFit))}
                 role={scores.jobFit === null ? undefined : 'meter'}
                 aria-label={scores.jobFit === null ? undefined : 'Job fit'}
                 aria-valuenow={scores.jobFit ?? undefined}
@@ -411,18 +414,28 @@ function MetricCard({
   description,
   icon,
   tooltip,
+  variant,
 }: {
   value: number | null;
   title: string;
   description: string;
   icon: React.ReactNode;
   tooltip: string;
+  variant?: 'lavender' | 'mint' | 'peach';
 }) {
+  const tier = scoreTierClass(value);
   return (
-    <section className="metric-card panel">
+    <section className={cn('metric-card panel', variant && `card-${variant}`)}>
       <div className="metric-topline">
         <span className="metric-icon">{icon}</span>
-        <InfoTip label={`${title} score definition`}>{tooltip}</InfoTip>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {value !== null && (
+            <span className={cn('metric-pill', tier)}>
+              {value >= 75 ? '+ ' + value + '%' : value >= 50 ? value + '%' : 'Needs work'}
+            </span>
+          )}
+          <InfoTip label={`${title} score definition`}>{tooltip}</InfoTip>
+        </div>
       </div>
       <div className="metric-value">
         {value ?? '—'}

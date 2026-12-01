@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { SkillComparison } from '../types';
-import { skillDistribution } from '../lib/utils';
+import { scoreTierClass, skillDistribution } from '../lib/utils';
 
 export function ScoreRing({
   value,
@@ -16,8 +16,9 @@ export function ScoreRing({
   className?: string;
 }) {
   const safeValue = Math.max(0, Math.min(100, value));
+  const tier = scoreTierClass(safeValue);
   return (
-    <div className={`score-ring ${className}`} style={{ width: size, height: size }}>
+    <div className={`score-ring ${tier} ${className}`.trim()} style={{ width: size, height: size }}>
       <svg viewBox="0 0 112 112" role="img" aria-label={`${label}: ${value} out of 100`}>
         <circle className="ring-track" cx="56" cy="56" r="48" strokeWidth="6.5" fill="none" />
         <circle

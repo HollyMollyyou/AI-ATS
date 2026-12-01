@@ -156,12 +156,6 @@ export const SKILL_DICTIONARY: SkillDefinition[] = [
   },
   { id: 'agile', name: 'Agile', category: 'Professional', terms: ['agile', 'scrum', 'kanban'] },
   {
-    id: 'communication',
-    name: 'Communication',
-    category: 'Professional',
-    terms: ['communication', 'stakeholder', 'presentations'],
-  },
-  {
     id: 'leadership',
     name: 'Leadership',
     category: 'Professional',
